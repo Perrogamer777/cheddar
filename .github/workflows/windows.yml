@@ -6,8 +6,9 @@ on:
     tags: ["v*"]
     paths-ignore: ["Sources/**", "Tests/**", "Resources/**"]
   pull_request:
+    # Solo PRs que tocan lo que usa este job. LICENSE va en el instalador (windows/installer/Cheddar.iss).
+    paths: ["windows/**", ".github/workflows/windows.yml", "LICENSE"]
   workflow_dispatch:
-    paths: ["windows/**", ".github/workflows/windows.yml"]
 
 permissions:
   contents: write
