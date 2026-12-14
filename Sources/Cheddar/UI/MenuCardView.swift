@@ -12,8 +12,16 @@ struct MouseCardModel {
     /// Umbral de batería baja de este dispositivo (`nil` = el general).
     var threshold: Int? = nil
 
-    /// Charging per a fresh reading: "Charging" label, breathing bolt and the bar's shine.
-    var isCharging: Bool { state.charging == true && state.percent != nil && state.updated != nil && !state.stale }
+    /// Charging per a fresh reading, also without a level ("--"): "Charging" label, bolts and the
+    /// bar's shine. Same rule as the menu bar's bolt (`MouseState.isChargingNow`).
+    var isCharging: Bool { state.isChargingNow }
+
+    /// What VoiceOver reads for the level: the real percentage (not the one counting up) and
+    /// whether it's charging.
+    var accessibilityLevel: String {
+        [state.percent.map { "\($0)%" } ?? L("no reading"), isCharging ? L("charging") : nil]
+            .compactMap { $0 }.joined(separator: ", ")
+    }
 }
 
 /// Tarjeta de un mouse en el menú: nombre, marca, porcentaje, barra y estado.
@@ -21,6 +29,8 @@ struct MenuCardView: View {
     let model: MouseCardModel
     @ObservedObject var settings: Settings
     var now: Date = Date()
+    /// Status line, computed once outside the animation timeline (`nil` = from `now`).
+    var status: String? = nil
     /// Seconds since the menu opened (the card enters and its level fills up, see `MenuCardMotion`);
     /// `nil` = still.
     var t: Double? = nil
@@ -36,7 +46,7 @@ struct MenuCardView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.quaternary)
                 Image(systemName: model.kind.symbol).font(.system(size: model.kind == .keyboard ? 16 : 19)).foregroundStyle(tint)
-                if model.state.charging == true {
+                if model.isCharging {
                     Image(systemName: "bolt.fill").font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.yellow).offset(x: 12, y: 12)
                 }
@@ -56,6 +66,7 @@ struct MenuCardView: View {
                     Spacer(minLength: 4)
                     Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, index: index, reduced: still))%" } ?? "--")
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .accessibilityLabel(model.accessibilityLevel)
                 }
                 GeometryReader { geo in
                     let fill = geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, index: index, reduced: still)
@@ -104,7 +115,7 @@ struct MenuCardView: View {
     }
 
     private var tint: Color { model.tint(settings) }
-    private var statusText: String { model.statusText(now: now) }
+    private var statusText: String { status ?? model.statusText(now: now) }
     private var still: Bool { t == nil || reduceMotion }
 
     /// "HyperX · ⚡ Charging" in green; the bolt breathes while the menu is open.
@@ -143,6 +154,7 @@ extension MouseCardModel {
     /// "AJAZZ · 2 min ago", "AJAZZ · charging", "Asleep · last reading …".
     func statusText(now: Date) -> String {
         if helpURL != nil, state.percent == nil { return L("Battery not supported yet") }
+        if isCharging { return L("%@ · charging", brand) }
         guard state.percent != nil, let updated = state.updated else {
             return L("%@ · waiting for a reading…", brand)
         }
@@ -150,14 +162,19 @@ extension MouseCardModel {
         if now.timeIntervalSince(updated) < 60 {
             when = L("just now")
         } else {
-            let f = RelativeDateTimeFormatter()
+            let f = Self.relativeFormatter
             f.locale = AppLanguage.locale
-            f.unitsStyle = .short
             when = f.localizedString(for: updated, relativeTo: now)
         }
         if state.stale { return L("Asleep · last reading %@", when) }
-        return state.charging == true ? L("%@ · charging", brand) : "\(brand) · \(when)"
+        return "\(brand) · \(when)"
     }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.unitsStyle = .short
+        return f
+    }()
 }
 
 /// When the menu bar menu opened, `nil` while it's closed. Set by `AppDelegate`; the cards time
@@ -183,9 +200,11 @@ struct LiveMouseCard: View {
                                        experimental: mouse.status(state) == .experimental,
                                        state: state ?? MouseState(), kind: mouse.kind, helpURL: mouse.helpURL,
                                        threshold: settings.lowThresholdOverrides[mouse.id])
+            // Once per update, not on every animation frame.
+            let status = model.statusText(now: Date())
             MenuTimeline(clock: clock, index: index, charging: model.isCharging) { t, reduced in
-                MenuCardView(model: model, settings: settings, t: t, reduceMotion: reduced, index: index,
-                             onConfigure: { onConfigure(mouse) })
+                MenuCardView(model: model, settings: settings, status: status, t: t, reduceMotion: reduced,
+                             index: index, onConfigure: { onConfigure(mouse) })
             }
         }
     }
@@ -195,8 +214,8 @@ struct LiveMouseCard: View {
 /// menu opened, `nil` while it's closed) and Reduce motion.
 ///
 /// `TimelineView(.animation)` keeps ticking while the menu tracks events (unlike a default-mode
-/// `Timer`). The timeline pauses once item `index` has entered and filled up (unless `charging`) and
-/// while the menu is closed.
+/// `Timer`). The timeline pauses once item `index` has entered and filled up (while `charging` it
+/// keeps going at 30 fps for the bolt and the shine) and while the menu is closed.
 struct MenuTimeline<Content: View>: View {
     @ObservedObject var clock: MenuClock
     var index = 0
@@ -211,7 +230,9 @@ struct MenuTimeline<Content: View>: View {
         let running = (charging || settled != openedAt)
             && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) }, index: index,
                                           charging: charging, reduced: reduced)
-        TimelineView(.animation(minimumInterval: nil, paused: !running)) { context in
+        // Full frame rate while entering and filling up; the charging effects are slow enough for 30 fps.
+        let interval = settled == openedAt ? 1.0 / 30 : nil
+        TimelineView(.animation(minimumInterval: interval, paused: !running)) { context in
             let t = openedAt.map { context.date.timeIntervalSince($0) }
             content(t, reduced)
                 .background {

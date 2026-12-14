@@ -186,7 +186,7 @@ struct DeviceCardView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(card.state.percent.map { "\($0)%" } ?? "--")
                     .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
-                if card.state.charging == true {
+                if card.isCharging {
                     Image(systemName: "bolt.fill").foregroundStyle(.yellow).font(.system(size: 18, weight: .bold))
                 }
                 Spacer()

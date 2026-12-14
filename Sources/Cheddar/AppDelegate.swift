@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if let primary = manager.primaryMouse(preferredID: settings.primaryMouseID) {
             let state = manager.states[primary.id]
             let percent = state?.percent.map { "\($0)%" } ?? L("no reading")
-            let info = NSMenuItem(title: "\(primary.displayName(state)): \(percent)" + (state?.charging == true ? " ⚡︎" : ""),
+            let info = NSMenuItem(title: "\(primary.displayName(state)): \(percent)" + (state?.isChargingNow == true ? " ⚡︎" : ""),
                                   action: nil, keyEquivalent: "")
             info.isEnabled = false
             info.image = NSImage(systemSymbolName: primary.kind.outlineSymbol, accessibilityDescription: nil)
@@ -279,7 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         var icon = StatusIcon.image(style: settings.iconStyle, kind: kind, percent: percent, color: color)
         if updates.available != nil, let image = icon { icon = StatusIcon.withUpdateBadge(image) }
         // The bolt goes after the update dot so they don't overlap (Text only: the bolt alone).
-        button.image = state.charging == true ? StatusIcon.withChargingBolt(icon, color: color) : icon
+        button.image = state.isChargingNow ? StatusIcon.withChargingBolt(icon, color: color) : icon
         button.imagePosition = .imageLeading
 
         let showText = StatusIcon.showsPercentage(style: settings.iconStyle, kind: kind,

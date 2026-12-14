@@ -46,6 +46,11 @@ extension DriverTests {
         check(charging.accessibilityDescription == L("Mouse battery") + ", " + L("charging"), "VoiceOver: \"…, cargando\"")
         let textOnly = StatusIcon.withChargingBolt(nil)
         check(textOnly.size.width > 0 && textOnly.accessibilityDescription == L("charging"), "Solo texto: el rayo solo, antes del %")
+        let fresh = MouseState(percent: 62, charging: true, updated: Date())
+        var asleep = fresh; asleep.stale = true
+        check(fresh.isChargingNow && !asleep.isChargingNow, "rayo solo con lectura fresca (apagado cargando → sin rayo)")
+        let cards = [fresh, asleep].map { MouseCardModel(name: "", brand: "", experimental: false, state: $0) }
+        check(cards.map(\.isCharging) == [fresh, asleep].map(\.isChargingNow), "barra de menú y tarjeta: misma regla")
         check(StatusIcon.showsPercentage(style: .mouseLevel, kind: .headset, setting: false, hasReading: true),
               "headset con Dispositivo con nivel: muestra el % (su ícono no dibuja nivel)")
         check(!StatusIcon.showsPercentage(style: .mouseLevel, kind: .mouse, setting: false, hasReading: true),

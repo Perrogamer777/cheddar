@@ -96,13 +96,19 @@ extension DriverTests {
         check(MenuCardMotion.shine(done, index: 1, reduced: false) == nil, "el brillo espera a que su tarjeta se llene")
         check(MenuCardMotion.shine(done + 0.5, reduced: true) == nil, "Reducir movimiento → sin brillo")
         let now = Date()
-        func card(charging: Bool?, stale: Bool = false) -> MouseCardModel {
+        func card(_ percent: Int? = 62, charging: Bool?, stale: Bool = false) -> MouseCardModel {
             MouseCardModel(name: "Cloud Flight", brand: "HyperX", experimental: false,
-                           state: MouseState(percent: 62, charging: charging, updated: now, stale: stale), kind: .headset)
+                           state: MouseState(percent: percent, charging: charging, updated: now, stale: stale), kind: .headset)
         }
         check(card(charging: true).isCharging && !card(charging: false).isCharging && !card(charging: nil).isCharging,
               "\"Cargando\" solo con charging == true")
         check(!card(charging: true, stale: true).isCharging, "lectura vieja (dormido) → sin \"Cargando\"")
+        check(card(nil, charging: true).isCharging && card(nil, charging: true).statusText(now: now) == L("%@ · charging", "HyperX"),
+              "cargando sin nivel (\"--\") → igual \"Cargando\" y rayo")
+        check(card(charging: false).accessibilityLevel == "62%", "VoiceOver lee el % real, no el que va contando")
+        check(card(charging: true).accessibilityLevel == "62%, " + L("charging"), "VoiceOver: \"62 %, cargando\"")
+        check(card(nil, charging: true).accessibilityLevel == L("no reading") + ", " + L("charging"),
+              "VoiceOver sin nivel: \"sin lectura, cargando\"")
 
         print("Animación de inicio: nombre corto")
         check(SplashStatus.shortName("AJAZZ AJ159 Pro", brand: "AJAZZ / Attack Shark") == "AJ159 Pro",

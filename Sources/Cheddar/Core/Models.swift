@@ -297,6 +297,10 @@ struct MouseState: Equatable {
     var updated: Date?
     /// La última consulta falló y se muestra un valor guardado (mouse dormido o apagado).
     var stale = false
+
+    /// Charging per a fresh reading (a stale one may predate turning the device off), with or
+    /// without a level: the bolt in the menu bar and the cards.
+    var isChargingNow: Bool { charging == true && updated != nil && !stale }
 }
 
 /// Dispositivos agrupados por tipo para la sección Dispositivos (mouses, teclados, otros).
