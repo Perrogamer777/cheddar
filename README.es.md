@@ -65,7 +65,7 @@ Los fabricantes de mouses gaming (AJAZZ, Attack Shark, Razer…) casi nunca publ
 
 - 🖱️ **Multimarca**: un driver por familia de receptor (AJAZZ, SteelSeries, HyperX, Glorious, Pulsar, VXE/ATK, LAMZU, Attack Shark, Logitech, Razer, Ninjutso, Darmoshark y mouses Bluetooth).
 - ⌨️ **También teclados**: teclados Bluetooth (Keychron, MX Keys, Magic Keyboard, NuPhy, Lofree…) y teclados que informan la batería con los usos estándar de HID, agrupados aparte de los mouses y con su propio umbral de batería baja si quieres. Solo lectura, como todo lo demás ([detalles](#teclados)).
-- 🎧 **También audífonos** (macOS): audífonos inalámbricos HyperX (Cloud Flight, Cloud II, Cloud Alpha y Cloud III S Wireless), con ícono de audífonos y su propio grupo. Solo lectura, como todo lo demás ([detalles](#audífonos)).
+- 🎧 **También audífonos** (macOS): audífonos inalámbricos HyperX (Cloud Flight, Cloud II, Cloud Alpha y Cloud III S Wireless) y Logitech G (G733, G933, G935, G533, PRO, PRO X y PRO X 2), con ícono de audífonos y su propio grupo. Solo lectura, como todo lo demás ([detalles](#audífonos)).
 - 📊 **Varios mouses a la vez**: una tarjeta por dispositivo con nivel, estado de carga y hora de la última lectura.
 - 🎯 **Ícono propio en la barra**: un mouse que se llena según la carga, para que no se confunda con la batería de tu Mac. Se pone rojo cuando queda poca.
 - 🔔 **Aviso de batería baja** con umbral configurable (una notificación por mouse, sin spam).
@@ -107,6 +107,7 @@ Los fabricantes de mouses gaming (AJAZZ, Attack Shark, Razer…) casi nunca publ
 | Attack Shark | **X8 Ultra / R11 Ultra** (receptor Compx 8K compartido / cable) | `3554:FB44`, `3554:FB43` | 🧪 | rescue-whale, HaloBattery |
 | Attack Shark | R5 Ultra, R6, R8, M5 Ultra (Sinowealth) | `373E:0046`, `0047`, `0021`, `0022`, `003A`, `003B`, `0050`, `0051` | 🧪 | HaloBattery, attack-shark-r6-cli (hechos) |
 | **Logitech** | Receptores Lightspeed (`C539`, `C53A`, `C53D`, `C53F`, `C541`, `C545`, `C547`, `C54D`), Unifying (`C52B`, `C532`), Nano (`C52F`, `C534`, `C531`…), Bolt (`C548`) y PRO X3 (`C54F`, `C0A9`): G Pro X Superlight 1/2, G502 X, G305, G703/G903, MX Master 3/3S, MX Anywhere… | `046D:*` | 🧪 | Solaar (hechos), HaloBattery |
+| Logitech | **Audífonos G** (dongle USB, HID++): G733 (`0AB5`, `0AFE`, `0B1F`), G933 (`0A5B`), G935 (`0A87`), G533 (`0A66`), G PRO (`0AA7`), G PRO X (`0AAA`, `0ABA`), G PRO X 2 (`0AFB`, `0AFC`) | `046D:*` (colección `FF43:0202`) | 🧪 | HeadsetControl (hechos), Solaar (hechos) |
 | **Razer** | Viper V2/V3 Pro, DeathAdder V3 Pro/HyperSpeed, Basilisk V3 Pro/X HyperSpeed, Orochi V2, Naga V2 Pro, Cobra Pro, dongles HyperSpeed… (report de 90 bytes) | `1532:*` | 🧪 | openrazer (hechos) |
 | **SteelSeries** | Aerox 3 / 5 / 9 Wireless, Prime (Mini) Wireless | `1038:1838`, `183A`, `1878`, `187A`, `1852`, `1854`, `185C`, `185E`, `1860`, `1862`, `1858`, `185A`, `1874`, `1876`, `1840`, `1842`, `1848`, `184A` | 🧪 | rivalcfg, HaloBattery |
 | SteelSeries | Rival 3 Wireless (Gen 1 y 2), Rival 650 Wireless | `1038:1830`, `1872`, `1726`, `172B` | 🧪 | rivalcfg |
@@ -186,6 +187,7 @@ Cheddar muestra los audífonos inalámbricos junto a los mouses y teclados (por 
 
 - **HyperX Cloud II, Cloud Alpha y Cloud III S Wireless** (🧪): los audífonos informan su porcentaje y si están cargando.
 - **HyperX Cloud Flight Wireless**: los audífonos informan el **voltaje** de la batería, que Cheddar convierte en porcentaje. No indican si están cargando, así que Cheddar lo detecta por el voltaje, 5–10 s después de enchufar el cable. Mientras cargan, el voltaje es el del cargador y no dice el nivel, así que se muestra el **último nivel leído antes de cargar** (o `--` si aún no hay ninguno).
+- **Logitech G733, G933, G935, G533, G PRO, PRO X y PRO X 2** (🧪, dongle USB): los audífonos informan el voltaje de la batería y si están cargando por HID++; Cheddar convierte el voltaje en porcentaje con una curva para cada familia de modelos.
 
 ### Ayuda a verificar tu mouse
 
@@ -568,7 +570,7 @@ Cheddar **reimplementa** protocolos que otros proyectos documentaron públicamen
 | [Rafael-Ibarra-Beltran/aj159-battery-plasmoid](https://github.com/Rafael-Ibarra-Beltran/aj159-battery-plasmoid) | MIT | Feature report `0x0C` de los receptores AJAZZ Compx |
 | [Khabarovsk6000/Ajazz-AJ159P-Linux](https://github.com/Khabarovsk6000/Ajazz-AJ159P-Linux) | MIT | Query `0x10` y frames `C0` del receptor XCTECH |
 | [Attack-Shark-Battery-KDE](https://gitlab.com/kxinha/Attack-Shark-Battery-KDE) y [daeoxide/attackshark-battery-windows](https://github.com/daeoxide/attackshark-battery-windows) | MIT | Frames pasivos `03 MM 40 ST NN` de Attack Shark |
-| [Solaar](https://github.com/pwr-Solaar/Solaar) | GPL-2.0 | Referencia (solo hechos) de las features de batería HID++ 2.0, los registros HID++ 1.0 y los PIDs de receptores de Logitech |
+| [Solaar](https://github.com/pwr-Solaar/Solaar) | GPL-2.0 | Referencia (solo hechos) de las features de batería HID++ 2.0, los registros HID++ 1.0, los PIDs de receptores de Logitech y los flags de `0x1F20` ADC Measurement de los audífonos Logitech G |
 | [openrazer](https://github.com/openrazer/openrazer) | GPL-2.0 (driver) | Formato (solo hechos) de los reports de 90 bytes de Razer, PIDs y transaction IDs |
 | [qu1ncky/BatteryTray](https://github.com/qu1ncky/BatteryTray) | MIT | Lista de receptores Rongyuan y significado de los bytes de la consulta `0xF7` |
 | [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) | GPL-3.0 (solo hechos) | Consulta de ID de modelo de los receptores Rongyuan (AJ159 / AJ179) |
@@ -592,7 +594,7 @@ Cheddar **reimplementa** protocolos que otros proyectos documentaron públicamen
 | [ayasaki-exs/darmoshark-battery](https://github.com/ayasaki-exs/darmoshark-battery) | GPL-2.0 | Consulta de energía y formatos de respuesta de Darmoshark (Nordic) |
 | [LennardKittner/HyperHeadset](https://github.com/LennardKittner/HyperHeadset) | MIT | Consultas de batería y de carga de los audífonos HyperX Cloud Flight, Cloud II, Cloud Alpha y Cloud III S Wireless, y la tabla de voltajes del Cloud Flight |
 | [kondinskis/hyperx-cloud-flight](https://github.com/kondinskis/hyperx-cloud-flight) y [srn/hyperx-cloud-flight-wireless](https://github.com/srn/hyperx-cloud-flight-wireless) | MIT | Report de batería de los HyperX Cloud Flight Wireless (`21 FF 05`, milivoltios) |
-| [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) | GPL-3.0 (solo hechos) | Contraste de los protocolos de los audífonos HyperX |
+| [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) | GPL-3.0 (solo hechos) | Contraste de los protocolos de los audífonos HyperX; PIDs y curvas de voltaje de los audífonos Logitech G |
 
 > [!IMPORTANT]
 > Este proyecto **no está afiliado ni respaldado** por AJAZZ, Attack Shark, Logitech, Razer, SteelSeries, HyperX, Glorious, Pulsar, LAMZU, VXE, ATK, VGN, Zaopin, Teevolution, Ninjutso, Darmoshark, WLmouse, G-Wolves, Endgame Gear, DAREU, Fantech, Redragon, VAXEE, BenQ ZOWIE, Finalmouse, Keychron, Corsair, MCHOSE, Rapoo ni Apple. Las marcas mencionadas pertenecen a sus respectivos dueños.

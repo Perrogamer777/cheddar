@@ -119,6 +119,21 @@ Sources: [Attack-Shark-Battery-KDE](https://gitlab.com/kxinha/Attack-Shark-Batte
 
 Reference: the public HID++ 2.0 specification and [Solaar](https://github.com/pwr-Solaar/Solaar) (facts only).
 
+## Logitech G headsets (VID `0x046D`, HID++ `0x1F20`) · 🧪 experimental
+
+Sources: [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) (GPL-3.0, facts only: PIDs and voltage curves) and [Solaar](https://github.com/pwr-Solaar/Solaar) (GPL-2.0, facts only: `0x1F20` reply flags).
+
+- PIDs: G933 `0A5B`, G935 `0A87`, G733 `0AB5` / `0AFE` / `0B1F`, G533 `0A66`, G PRO `0AA7`, G PRO X `0AAA` / `0ABA`, G PRO X 2 `0AFB` / `0AFC`. For these PIDs only the dongle's `0xFF43 / 0x0202` collection is used (long reports `0x11`); mice and receivers keep `0xFF00 / 0x0002` (and `0xFF43 / 0x0302` on the PRO X3).
+- Device index `0xFF` only: no reply means the headset is off (`1–6` aren't tried).
+- `IRoot` `getFeature(0x1F20)` → feature index; then `0x1F20` ADC Measurement, function 0 → `[mV high, mV low, flags]`. Flags bit 0 = valid reading (clear: no reading), bit 1 = charging. A voltage outside 3000–4500 mV (`0`, `FFFF`) is no reading either.
+- Millivolts → percent: linear interpolation on a curve for each model family, clamped to 0–100 %:
+
+| Family | Curve (mV → %) |
+|---|---|
+| G933, G935, G733 | 4100 → 100, 3950 → 80, 3850 → 60, 3750 → 40, 3650 → 20, 3500 → 10, 3300 → 5, 3150 → 0 |
+| G533 | 4200 → 100, 3850 → 50, 3790 → 30, 3750 → 20, 3680 → 5, 3330 → 0 |
+| G PRO, PRO X, PRO X 2 | 4150 → 100, 3830 → 50, 3780 → 30, 3740 → 20, 3670 → 5, 3320 → 0 |
+
 ## Razer (VID `0x1532`) · 🧪 experimental
 
 90-byte feature report with report ID 0:

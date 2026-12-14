@@ -64,7 +64,7 @@
 
 - 🖱️ **多品牌**：每个接收器家族一个驱动（AJAZZ、SteelSeries、HyperX、Glorious、Pulsar、VXE/ATK、LAMZU、Attack Shark、Logitech、Razer、Ninjutso、Darmoshark 以及蓝牙鼠标）。
 - ⌨️ **也支持键盘**：蓝牙键盘（Keychron、MX Keys、妙控键盘、NuPhy、Lofree…）以及使用标准 HID 用途报告电量的键盘，与鼠标分组显示，还可以单独设置低电量阈值。和其他功能一样只读（[详情](#键盘)）。
-- 🎧 **也支持耳机**（macOS）：HyperX 无线耳机（Cloud Flight、Cloud II、Cloud Alpha 和 Cloud III S Wireless），带有耳机图标并单独分组。和其他功能一样只读（[详情](#耳机)）。
+- 🎧 **也支持耳机**（macOS）：HyperX（Cloud Flight、Cloud II、Cloud Alpha 和 Cloud III S Wireless）和 Logitech G（G733、G933、G935、G533、PRO、PRO X 和 PRO X 2）无线耳机，带有耳机图标并单独分组。和其他功能一样只读（[详情](#耳机)）。
 - 📊 **同时支持多个鼠标**：每个设备一张卡片，显示电量、充电状态和上次读取时间。
 - 🎯 **专属菜单栏图标**：一个随电量填充的鼠标图标，不会与 Mac 本身的电池混淆。电量低时变为红色。
 - 🔔 **低电量提醒**，阈值可调（每个鼠标只通知一次，不会刷屏）。
@@ -106,6 +106,7 @@
 | Attack Shark | **X8 Ultra / R11 Ultra**（共用 Compx 8K 接收器 / 有线） | `3554:FB44`, `3554:FB43` | 🧪 | rescue-whale, HaloBattery |
 | Attack Shark | R5 Ultra, R6, R8, M5 Ultra (Sinowealth) | `373E:0046`, `0047`, `0021`, `0022`, `003A`, `003B`, `0050`, `0051` | 🧪 | HaloBattery, attack-shark-r6-cli（仅事实） |
 | **Logitech** | Lightspeed 接收器 (`C539`, `C53A`, `C53D`, `C53F`, `C541`, `C545`, `C547`, `C54D`), Unifying (`C52B`, `C532`), Nano (`C52F`, `C534`, `C531`…), Bolt (`C548`) 和 PRO X3 (`C54F`, `C0A9`)： G Pro X Superlight 1/2, G502 X, G305, G703/G903, MX Master 3/3S, MX Anywhere… | `046D:*` | 🧪 | Solaar（仅事实）, HaloBattery |
+| Logitech | **G 系列耳机**（USB 接收器，HID++）：G733 (`0AB5`, `0AFE`, `0B1F`)、G933 (`0A5B`)、G935 (`0A87`)、G533 (`0A66`)、G PRO (`0AA7`)、G PRO X (`0AAA`, `0ABA`)、G PRO X 2 (`0AFB`, `0AFC`) | `046D:*`（集合 `FF43:0202`） | 🧪 | HeadsetControl（仅事实）, Solaar（仅事实） |
 | **Razer** | Viper V2/V3 Pro, DeathAdder V3 Pro/HyperSpeed, Basilisk V3 Pro/X HyperSpeed, Orochi V2, Naga V2 Pro, Cobra Pro, HyperSpeed 接收器……（90 字节报告） | `1532:*` | 🧪 | openrazer（仅事实） |
 | **SteelSeries** | Aerox 3 / 5 / 9 Wireless, Prime (Mini) Wireless | `1038:1838`, `183A`, `1878`, `187A`, `1852`, `1854`, `185C`, `185E`, `1860`, `1862`, `1858`, `185A`, `1874`, `1876`, `1840`, `1842`, `1848`, `184A` | 🧪 | rivalcfg, HaloBattery |
 | SteelSeries | Rival 3 Wireless（第 1 和第 2 代）, Rival 650 Wireless | `1038:1830`, `1872`, `1726`, `172B` | 🧪 | rivalcfg |
@@ -185,6 +186,7 @@ Cheddar 会在鼠标和键盘旁边显示无线耳机（目前仅限 macOS），
 
 - **HyperX Cloud II、Cloud Alpha 和 Cloud III S Wireless**（🧪）：耳机直接报告电量百分比以及是否在充电。
 - **HyperX Cloud Flight Wireless**：耳机报告的是电池**电压**，由 Cheddar 换算成百分比。它不会报告是否在充电，所以 Cheddar 通过电压来判断，插上充电线后 5–10 秒才能检测到。充电时的电压来自充电器，无法反映电量，因此显示的是**充电前最后一次读到的电量**（如果还没有读数则显示 `--`）。
+- **Logitech G733、G933、G935、G533、G PRO、PRO X 和 PRO X 2**（🧪，USB 接收器）：耳机通过 HID++ 报告电池电压以及是否在充电，Cheddar 按机型系列使用各自的曲线把电压换算成百分比。
 
 ### 帮忙验证你的鼠标
 
@@ -539,7 +541,7 @@ Cheddar **重新实现**了其他项目公开记录的协议。**没有复制**�
 | [Rafael-Ibarra-Beltran/aj159-battery-plasmoid](https://github.com/Rafael-Ibarra-Beltran/aj159-battery-plasmoid) | MIT | AJAZZ Compx 接收器的 `0x0C` feature report |
 | [Khabarovsk6000/Ajazz-AJ159P-Linux](https://github.com/Khabarovsk6000/Ajazz-AJ159P-Linux) | MIT | XCTECH 接收器的 `0x10` 查询和 `C0` 数据帧 |
 | [Attack-Shark-Battery-KDE](https://gitlab.com/kxinha/Attack-Shark-Battery-KDE) 和 [daeoxide/attackshark-battery-windows](https://github.com/daeoxide/attackshark-battery-windows) | MIT | Attack Shark 的 `03 MM 40 ST NN` 被动数据帧 |
-| [Solaar](https://github.com/pwr-Solaar/Solaar) | GPL-2.0 | HID++ 2.0 电量功能、HID++ 1.0 寄存器和 Logitech 接收器 PID 的参考（仅事实） |
+| [Solaar](https://github.com/pwr-Solaar/Solaar) | GPL-2.0 | HID++ 2.0 电量功能、HID++ 1.0 寄存器、Logitech 接收器 PID 以及 Logitech G 耳机 `0x1F20` ADC Measurement 标志位的参考（仅事实） |
 | [openrazer](https://github.com/openrazer/openrazer) | GPL-2.0 (driver) | Razer 90 字节报告格式、PID 和 transaction ID（仅事实） |
 | [qu1ncky/BatteryTray](https://github.com/qu1ncky/BatteryTray) | MIT | Rongyuan 接收器列表及 `0xF7` 查询各字节的含义 |
 | [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) | GPL-3.0（仅事实） | Rongyuan 接收器的型号 ID 查询（AJ159 / AJ179） |
@@ -563,7 +565,7 @@ Cheddar **重新实现**了其他项目公开记录的协议。**没有复制**�
 | [ayasaki-exs/darmoshark-battery](https://github.com/ayasaki-exs/darmoshark-battery) | GPL-2.0 | Darmoshark（Nordic）的电量查询和响应格式 |
 | [LennardKittner/HyperHeadset](https://github.com/LennardKittner/HyperHeadset) | MIT | HyperX Cloud Flight、Cloud II、Cloud Alpha 和 Cloud III S Wireless 耳机的电量与充电查询，以及 Cloud Flight 的电压表 |
 | [kondinskis/hyperx-cloud-flight](https://github.com/kondinskis/hyperx-cloud-flight) 和 [srn/hyperx-cloud-flight-wireless](https://github.com/srn/hyperx-cloud-flight-wireless) | MIT | HyperX Cloud Flight Wireless 的电量报告（`21 FF 05`，毫伏） |
-| [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) | GPL-3.0（仅事实） | HyperX 耳机协议的交叉核对 |
+| [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) | GPL-3.0（仅事实） | HyperX 耳机协议的交叉核对；Logitech G 耳机的 PID 和电压曲线 |
 
 > [!IMPORTANT]
 > 本项目与 AJAZZ、Attack Shark、Logitech、Razer、SteelSeries、HyperX、Glorious、Pulsar、LAMZU、VXE、ATK、VGN、Zaopin、Teevolution、Ninjutso、Darmoshark、WLmouse、G-Wolves、Endgame Gear、DAREU、Fantech、Redragon、VAXEE、BenQ ZOWIE、Finalmouse、Keychron、Corsair、MCHOSE、Rapoo 或 Apple **均无关联，也未获得其认可**。文中提及的商标归各自所有者所有。
