@@ -1,9 +1,32 @@
 import Foundation
 import UserNotifications
 
+/// Pure rules for the low battery notification, one alarm per device (unit-tested in
+/// `Tests/NotifierTests.swift`).
+struct LowBatteryAlarm {
+    /// Points above the threshold a device must reach before it can notify again. Many devices
+    /// report in coarse steps (5, 10 or 25 %) that wobble at the edge, so re-arming right above the
+    /// threshold would repeat the notification on every 15 → 20 → 15.
+    static let rearmMargin = 5
+
+    private var disarmed = Set<String>()
+
+    /// Records a reading and returns `true` when the notification should be sent now: once per
+    /// crossing, until the device charges or climbs above `threshold + rearmMargin`.
+    mutating func evaluate(deviceID: String, percent: Int, charging: Bool?, threshold: Int, enabled: Bool) -> Bool {
+        if charging == true || percent > threshold + Self.rearmMargin {
+            disarmed.remove(deviceID)
+            return false
+        }
+        guard percent <= threshold, enabled, !disarmed.contains(deviceID) else { return false }
+        disarmed.insert(deviceID)
+        return true
+    }
+}
+
 /// Envía un aviso por mouse cuando la batería cruza el umbral, y se re-arma al recuperarse.
 final class Notifier {
-    private var disarmed = Set<String>()
+    private var alarm = LowBatteryAlarm()
 
     func requestAuthorization(_ completion: @escaping (Bool) -> Void = { _ in }) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
@@ -12,12 +35,8 @@ final class Notifier {
     }
 
     func evaluate(mouseID: String, name: String, kind: DeviceKind = .mouse, reading: BatteryReading, threshold: Int, enabled: Bool) {
-        if reading.percent > threshold || reading.charging == true {
-            disarmed.remove(mouseID)
-            return
-        }
-        guard enabled, !disarmed.contains(mouseID) else { return }
-        disarmed.insert(mouseID)
+        guard alarm.evaluate(deviceID: mouseID, percent: reading.percent, charging: reading.charging,
+                             threshold: threshold, enabled: enabled) else { return }
         let content = UNMutableNotificationContent()
         content.title = L("Low battery")
         content.subtitle = kind.title

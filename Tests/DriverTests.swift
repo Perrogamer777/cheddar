@@ -410,6 +410,7 @@ enum DriverTests {
         updateTests()
         splashTests()
         mainWindowTests()
+        lowBatteryTests()
         dockPinTests()
         quitTests()
         keyboardTests()
