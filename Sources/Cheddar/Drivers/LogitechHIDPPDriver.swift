@@ -18,8 +18,14 @@ import Foundation
 /// - Errores: `<idx> 8F` (HID++ 1.0) o `<idx> FF` (2.0) + código: `0x08` slot vacío,
 ///   `0x09`/`0x04` emparejado pero apagado, `0x01` protocolo 1.0.
 /// - Device index `0xFF` para conexión directa; `1…6` para dispositivos tras un receptor.
+/// - Headsets (G733/G933/G935, G533, PRO / PRO X / PRO X 2 over HID++): collection
+///   `FF43:0202` of the USB dongle, device index `0xFF` only (no reply = headset off; `1…6` are not
+///   tried). Feature `0x1F20` ADC Measurement, function 0 → `[mV hi, mV lo, flags]`: flags bit 0 =
+///   valid reading, bit 1 = charging. Millivolts → percent with a per-family curve, interpolated linearly.
 ///
 /// PIDs de receptores: Solaar (`base_usb.py`, solo los datos) y HaloBattery (MIT, `C54F`).
+/// Headsets: Sapd/HeadsetControl (GPL-3.0, facts only: PIDs and voltage curves) and Solaar
+/// (GPL-2.0, facts only: `0x1F20` reply flags).
 struct LogitechHIDPPDriver: BatteryDriver {
     let id = "logitech-hidpp20"
     let displayName = "Logitech (HID++)"
@@ -45,15 +51,35 @@ struct LogitechHIDPPDriver: BatteryDriver {
     /// Receptor y mouse del PRO X3 SUPERSTRIKE: HID++ en `FF43:0301/0302`.
     static let proX3PIDs: Set<Int> = [0xC54F, 0xC0A9]
 
+    /// Battery voltage curves (mV → %, highest first).
+    typealias Curve = [(mv: Int, pct: Int)]
+    static let g933Curve: Curve = [(4100, 100), (3950, 80), (3850, 60), (3750, 40), (3650, 20), (3500, 10), (3300, 5), (3150, 0)]
+    static let g533Curve: Curve = [(4200, 100), (3850, 50), (3790, 30), (3750, 20), (3680, 5), (3330, 0)]
+    static let proCurve: Curve = [(4150, 100), (3830, 50), (3780, 30), (3740, 20), (3670, 5), (3320, 0)]
+
+    /// HID++ headsets by PID: model and voltage curve.
+    static let headsets: [Int: (name: String, curve: Curve)] = [
+        0x0A5B: ("Logitech G933", g933Curve), 0x0A87: ("Logitech G935", g933Curve),
+        0x0AB5: ("Logitech G733", g933Curve), 0x0AFE: ("Logitech G733", g933Curve), 0x0B1F: ("Logitech G733", g933Curve),
+        0x0A66: ("Logitech G533", g533Curve),
+        0x0AA7: ("Logitech G PRO", proCurve),
+        0x0AAA: ("Logitech G PRO X", proCurve), 0x0ABA: ("Logitech G PRO X", proCurve),
+        0x0AFB: ("Logitech G PRO X 2", proCurve), 0x0AFC: ("Logitech G PRO X 2", proCurve),
+    ]
+
     func matches(_ info: HIDDeviceInfo) -> Bool {
         guard info.vendorID == 0x046D else { return false }
+        if Self.headsets[info.productID] != nil { return info.usagePage == 0xFF43 && info.usage == 0x0202 }
         if info.usagePage == 0xFF00 && info.usage == 0x02 { return true }
         return Self.proX3PIDs.contains(info.productID) && info.usagePage == 0xFF43 && info.usage == 0x0302
     }
 
     func modelName(for info: HIDDeviceInfo) -> String? {
-        Self.isReceiver(info) ? "Logitech mouse (receiver \(info.product.isEmpty ? "USB" : info.product))" : nil
+        if let headset = Self.headsets[info.productID] { return headset.name }
+        return Self.isReceiver(info) ? "Logitech mouse (receiver \(info.product.isEmpty ? "USB" : info.product))" : nil
     }
+
+    func kind(for info: HIDDeviceInfo) -> DeviceKind? { Self.headsets[info.productID] != nil ? .headset : nil }
 
     static func isReceiver(_ info: HIDDeviceInfo) -> Bool {
         receiverPIDs.contains(info.productID) || info.product.localizedCaseInsensitiveContains("receiver")
@@ -61,6 +87,7 @@ struct LogitechHIDPPDriver: BatteryDriver {
 
     func read(_ info: HIDDeviceInfo) -> BatteryReading? {
         guard let channel = HIDChannel(info) else { return nil }
+        if let headset = Self.headsets[info.productID] { return readHeadset(channel, curve: headset.curve) }
         let indices: [UInt8] = Self.isReceiver(info) ? [1, 2, 3, 4, 5, 6] : [0xFF, 1, 2, 3, 4, 5, 6]
         for index in indices {
             if let reading = readBattery(channel, deviceIndex: index) { return reading }
@@ -115,6 +142,34 @@ struct LogitechHIDPPDriver: BatteryDriver {
             return nil
         }
         return BatteryReading(percent: percent, charging: isCharging(s[2]))
+    }
+
+    /// Headset: index `0xFF` only; HID++ error or no reply (headset off) → `nil`.
+    private func readHeadset(_ channel: HIDChannel, curve: Curve) -> BatteryReading? {
+        guard case .ok(let p) = featureIndex(channel, 0xFF, feature: 0x1F20, timeout: Self.firstTimeout), p[0] != 0,
+              case .ok(let s) = request(channel, 0xFF, featureIndex: p[0], function: 0) else { return nil }
+        return Self.parseADC(s, curve: curve)
+    }
+
+    /// `0x1F20` function 0 parameters (frame bytes 4…6): `[mV hi, mV lo, flags]`.
+    /// Flags bit 0 = valid reading (clear → `nil`), bit 1 = charging. A voltage outside 3000–4500 mV
+    /// (0, `FFFF`) is no reading either, so it can't fire a 0 % notification.
+    static func parseADC(_ s: [UInt8], curve: Curve) -> BatteryReading? {
+        guard s.count >= 3, s[2] & 0x01 != 0 else { return nil }
+        let mv = Int(s[0]) << 8 | Int(s[1])
+        guard (3000...4500).contains(mv) else { return nil }
+        return BatteryReading(percent: percent(fromMillivolts: mv, curve: curve), charging: s[2] & 0x02 != 0)
+    }
+
+    /// Linear interpolation on `curve` (highest mV first), clamped to 0…100.
+    static func percent(fromMillivolts mv: Int, curve: Curve) -> Int {
+        var pct = curve.last?.pct ?? 0
+        if let first = curve.first, mv >= first.mv {
+            pct = first.pct
+        } else if case let (high, low)? = zip(curve, curve.dropFirst()).first(where: { mv >= $0.1.mv }) {
+            pct = low.pct + Int((Double(high.pct - low.pct) * Double(mv - low.mv) / Double(high.mv - low.mv)).rounded())
+        }
+        return min(max(pct, 0), 100)
     }
 
     static func isCharging(_ status: UInt8) -> Bool? {

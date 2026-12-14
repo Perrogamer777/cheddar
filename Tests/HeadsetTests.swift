@@ -80,5 +80,43 @@ extension DriverTests {
                                       usagePairs: [HIDUsagePair(page: 0x000C, usage: 0x0001), HIDUsagePair(page: 0x01C0, usage: 0x0001)],
                                       maxOutputReportSize: 64)
         check(cloudIIIS.simulatedCollections.map(headsets.matches) == [false, true], "Cloud III S 03F0:02CC: solo 01C0:0001")
+
+        print("Logitech G headsets (HID++ 0x1F20, experimentales)")
+        typealias Logi = LogitechHIDPPDriver
+        check(Logi.parseADC([0x0F, 0x3C, 0x01], curve: Logi.g933Curve) == BatteryReading(percent: 70, charging: false),
+              "0x1F20 0f 3c 01 (3900 mV, válida) → 70 % (curva G933)")
+        check(Logi.parseADC([0x0F, 0x3C, 0x03], curve: Logi.g933Curve) == BatteryReading(percent: 70, charging: true), "flags 03 = cargando")
+        check(Logi.parseADC([0x0F, 0x3C, 0x02], curve: Logi.g933Curve) == nil, "bit 0 apagado = sin lectura")
+        check(Logi.parseADC([0x00, 0x00, 0x01], curve: Logi.g933Curve) == nil && Logi.parseADC([0xFF, 0xFF, 0x01], curve: Logi.g933Curve) == nil,
+              "0 mV / FFFF con bit válido = sin lectura (no un 0 % / 100 % falso)")
+        check(Logi.parseADC([0x0B, 0xB8, 0x01], curve: Logi.g933Curve)?.percent == 0, "3000 mV sigue siendo una lectura (0 %)")
+        check(Logi.parseADC([0x0F, 0x96, 0x01], curve: Logi.proCurve)?.percent == 75, "3990 mV → 75 % (curva PRO)")
+        check([4200, 4100, 4025, 3700, 3150, 3000].map { Logi.percent(fromMillivolts: $0, curve: Logi.g933Curve) } == [100, 100, 90, 30, 0, 0],
+              "curva G933: 4200/4100/4025/3700/3150/3000 mV → 100/100/90/30/0/0 %")
+        check([4300, 4025, 3820, 3330, 3300].map { Logi.percent(fromMillivolts: $0, curve: Logi.g533Curve) } == [100, 75, 40, 0, 0],
+              "curva G533: 4300/4025/3820/3330/3300 mV → 100/75/40/0/0 %")
+        check([4150, 3990, 3805, 3705, 3000].map { Logi.percent(fromMillivolts: $0, curve: Logi.proCurve) } == [100, 75, 40, 13, 0],
+              "curva PRO: 4150/3990/3805/3705/3000 mV → 100/75/40/13/0 %")
+        check(Logi.percent(fromMillivolts: 3800) == 50, "curva LiPo de los mouses sin cambios")
+
+        let g733 = HIDDeviceInfo(vendorID: 0x046D, productID: 0x0AB5, usagePage: 0xFF43, usage: 0x0202,
+                                 product: "G733 Gaming Headset", maxInputReportSize: 20, maxOutputReportSize: 20)
+        let g733Found = DeviceManager.choose([g733], includeExperimental: true)
+        check(g733Found.count == 1 && g733Found.first?.driver.id == "logitech-hidpp20" && g733Found.first?.kind == .headset,
+              "046D:0AB5 FF43:0202 → Logitech HID++, tipo audífonos")
+        check(g733Found.first?.cliLine(BatteryReading(percent: 70, charging: true))
+              == "[Experimental] Logitech G733 (Logitech, 046D:0AB5): 70% · headset · charging", "línea de --print del G733")
+        check(DeviceManager.choose([g733], includeExperimental: false).isEmpty, "experimental: oculto sin experimentales")
+        check(!Logi().matches(HIDDeviceInfo(vendorID: 0x046D, productID: 0x0AB5, usagePage: 0xFF00, usage: 0x0002)),
+              "audífonos: solo la colección FF43:0202")
+        check(!Logi().matches(HIDDeviceInfo(vendorID: 0x046D, productID: 0xC54D, usagePage: 0xFF43, usage: 0x0202)),
+              "FF43:0202 solo para los PIDs de audífonos")
+
+        let receiver = HIDDeviceInfo(vendorID: 0x046D, productID: 0xC54D, usagePage: 0xFF00, usage: 0x0002, product: "USB Receiver")
+        let receiverFound = DeviceManager.choose([receiver], includeExperimental: true)
+        check(receiverFound.count == 1 && receiverFound.first?.driver.id == "logitech-hidpp20" && receiverFound.first?.kind == .mouse
+              && receiverFound.first?.name == "Logitech mouse (receiver USB Receiver)", "receptor Lightspeed C54D FF00:0002: mouse, como antes")
+        check(Logi().matches(HIDDeviceInfo(vendorID: 0x046D, productID: 0xC54F, usagePage: 0xFF43, usage: 0x0302))
+              && Logi().kind(for: receiver) == nil, "receptor PRO X3 FF43:0302 sigue reconocido")
     }
 }
