@@ -23,6 +23,8 @@
 "Asleep · last reading %@" = "休眠中 · 上次读数 %@";
 "%@ · charging" = "%@ · 充电中";
 "Charging" = "正在充电";
+"Charge first" = "优先充电";
+"By level" = "按电量";
 "Cheddar settings" = "Cheddar 设置";
 "Performance" = "性能";
 "Buttons" = "按键";

@@ -23,6 +23,8 @@
 "Asleep · last reading %@" = "Em repouso · última leitura %@";
 "%@ · charging" = "%@ · carregando";
 "Charging" = "Carregando";
+"Charge first" = "Carregar primeiro";
+"By level" = "Por nível";
 "Cheddar settings" = "Ajustes do Cheddar";
 "Performance" = "Desempenho";
 "Buttons" = "Botões";

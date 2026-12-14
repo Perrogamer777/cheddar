@@ -119,10 +119,10 @@ enum SplashMath {
     }
 }
 
-/// The menu bar menu's cards when the menu opens: each card fades in and slides up (`Rise`), one
-/// after another, while its level bar fills up from 0 and the percentage counts up; while charging,
-/// the bolt breathes and a shine runs along the bar. `t` = seconds since the menu opened, `index` =
-/// the card's position in the menu; `reduced` = Reduce motion (final values, no effects).
+/// The menu bar menu's devices when the menu opens: each item fades in and slides up (`Rise`), one
+/// after another, while its cheese wheel fills up from 0 (`barFraction`) and the percentage counts
+/// up; while charging, the bolt breathes. `t` = seconds since the menu opened, `index` = the item's
+/// position in the menu; `reduced` = Reduce motion (final values, no effects).
 enum MenuCardMotion {
     /// `openedAt` is stamped in `menuNeedsUpdate`, before the system fades the menu window in: wait
     /// for it to be on screen.
@@ -168,8 +168,9 @@ enum MenuCardMotion {
         reduced ? 1 : 0.5 + 0.5 * cos(2 * .pi * t / 1.6)
     }
 
-    /// Shine running along the charging bar after the fill-up: its position (0…1 across the filled
-    /// part) during a 1.1 s pass every 2.4 s, `nil` between passes and with Reduce motion.
+    /// Shine running along the charging bar of `MenuCardView` (the README previews) after the
+    /// fill-up: its position (0…1 across the filled part) during a 1.1 s pass every 2.4 s, `nil`
+    /// between passes and with Reduce motion.
     static func shine(_ t: Double, index: Int = 0, reduced: Bool) -> Double? {
         guard !reduced, t >= end(index) else { return nil }
         let cycle = (t - end(index)).truncatingRemainder(dividingBy: 2.4)
@@ -183,6 +184,29 @@ enum MenuCardMotion {
     static func needsFrames(elapsed: Double?, index: Int = 0, charging: Bool = false, reduced: Bool) -> Bool {
         guard let elapsed, !reduced else { return false }
         return charging || elapsed < end(index)
+    }
+}
+
+/// Order of the devices in the menu bar menu, fixed when it opens (the levels keep updating): on
+/// top the device to charge first, then the rest by level.
+enum MenuOrder {
+    typealias Device = (id: String, percent: Int?, charging: Bool)
+
+    /// - Returns: `nil` without devices. `hero`: the first one with a level, not charging and the
+    ///   lowest percent, in that order of priority. `rows`: the rest by percent, lowest first, the
+    ///   ones without a level last. Ties keep the order of `devices`.
+    static func arrange(_ devices: [Device]) -> (hero: String, rows: [String])? {
+        let indexed = devices.enumerated().map { (index: $0.offset, device: $0.element) }
+        func heroRank(_ e: (index: Int, device: Device)) -> [Int] {
+            [e.device.percent == nil ? 1 : 0, e.device.charging ? 1 : 0, e.device.percent ?? 0, e.index]
+        }
+        guard let hero = indexed.min(by: { heroRank($0).lexicographicallyPrecedes(heroRank($1)) }) else { return nil }
+        func rowRank(_ e: (index: Int, device: Device)) -> [Int] {
+            [e.device.percent == nil ? 1 : 0, e.device.percent ?? 0, e.index]
+        }
+        let rows = indexed.filter { $0.index != hero.index }
+            .sorted { rowRank($0).lexicographicallyPrecedes(rowRank($1)) }
+        return (hero.device.id, rows.map(\.device.id))
     }
 }
 

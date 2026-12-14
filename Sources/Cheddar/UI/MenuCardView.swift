@@ -24,7 +24,8 @@ struct MouseCardModel {
     }
 }
 
-/// Tarjeta de un mouse en el menú: nombre, marca, porcentaje, barra y estado.
+/// The menu's former device card (name, brand, percentage, bar and status). The menu now shows
+/// `MenuHeroView` and `MenuDeviceRow`; this one is still drawn by `scripts/previews` for the README.
 struct MenuCardView: View {
     let model: MouseCardModel
     @ObservedObject var settings: Settings
@@ -88,7 +89,7 @@ struct MenuCardView: View {
                 .frame(height: 5)
                 HStack {
                     if model.isCharging {
-                        chargingStatus
+                        ChargingStatusLine(brand: model.brand, t: t, still: still).help(statusText)
                     } else {
                         Text(statusText).font(.system(size: 11)).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.tail)
@@ -117,12 +118,20 @@ struct MenuCardView: View {
     private var tint: Color { model.tint(settings) }
     private var statusText: String { status ?? model.statusText(now: now) }
     private var still: Bool { t == nil || reduceMotion }
+}
 
-    /// "HyperX · ⚡ Charging" in green; the bolt breathes while the menu is open.
-    private var chargingStatus: some View {
+/// "HyperX · ⚡ Charging" in green; the bolt breathes while the menu is open.
+struct ChargingStatusLine: View {
+    let brand: String
+    /// Seconds since the menu opened.
+    var t: Double?
+    /// No breathing (Reduce motion, or `t == nil`).
+    var still: Bool
+
+    var body: some View {
         let pulse = MenuCardMotion.boltPulse(t ?? 0, reduced: still)
-        return HStack(spacing: 4) {
-            Text(verbatim: "\(model.brand) ·").foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            Text(verbatim: "\(brand) ·").foregroundStyle(.secondary)
             HStack(spacing: 2) {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 9, weight: .bold))
@@ -135,7 +144,6 @@ struct MenuCardView: View {
         }
         .font(.system(size: 11))
         .lineLimit(1)
-        .help(statusText)
     }
 }
 
@@ -148,6 +156,17 @@ extension MouseCardModel {
         case .critical: return .red
         case .low: return .orange
         case .normal: return .green
+        }
+    }
+
+    /// Colour of the percentage in the menu: red when critical, orange when low, `nil` otherwise
+    /// (also without a reading and while charging, like `tint`).
+    func warning(_ settings: Settings) -> Color? {
+        guard let p = state.percent, state.charging != true else { return nil }
+        switch settings.level(for: p, threshold: threshold) {
+        case .critical: return .red
+        case .low: return .orange
+        case .normal: return nil
         }
     }
 
@@ -177,37 +196,10 @@ extension MouseCardModel {
     }()
 }
 
-/// When the menu bar menu opened, `nil` while it's closed. Set by `AppDelegate`; the cards time
-/// their animation from it.
+/// When the menu bar menu opened, `nil` while it's closed. Set by `AppDelegate`; the menu's items
+/// time their animation from it.
 final class MenuClock: ObservableObject {
     @Published var openedAt: Date?
-}
-
-/// Tarjeta enlazada a un mouse del `DeviceManager` (se actualiza sola mientras el menú está abierto).
-struct LiveMouseCard: View {
-    @ObservedObject var manager: DeviceManager
-    @ObservedObject var settings: Settings
-    @ObservedObject var clock: MenuClock
-    let mouseID: String
-    /// Position in the menu: the cards enter one after another.
-    var index = 0
-    var onConfigure: (DetectedMouse) -> Void = { _ in }
-
-    var body: some View {
-        if let mouse = manager.mice.first(where: { $0.id == mouseID }) {
-            let state = manager.states[mouse.id]
-            let model = MouseCardModel(name: mouse.displayName(state), brand: mouse.brand,
-                                       experimental: mouse.status(state) == .experimental,
-                                       state: state ?? MouseState(), kind: mouse.kind, helpURL: mouse.helpURL,
-                                       threshold: settings.lowThresholdOverrides[mouse.id])
-            // Once per update, not on every animation frame.
-            let status = model.statusText(now: Date())
-            MenuTimeline(clock: clock, index: index, charging: model.isCharging) { t, reduced in
-                MenuCardView(model: model, settings: settings, status: status, t: t, reduceMotion: reduced,
-                             index: index, onConfigure: { onConfigure(mouse) })
-            }
-        }
-    }
 }
 
 /// Animates a menu item's content from `MenuClock.openedAt`: `content` gets `t` (seconds since the

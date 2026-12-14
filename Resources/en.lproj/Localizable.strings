@@ -23,6 +23,8 @@
 "Asleep · last reading %@" = "Asleep · last reading %@";
 "%@ · charging" = "%@ · charging";
 "Charging" = "Charging";
+"Charge first" = "Charge first";
+"By level" = "By level";
 "Cheddar settings" = "Cheddar settings";
 "Performance" = "Performance";
 "Buttons" = "Buttons";

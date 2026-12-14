@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Log out, restart or shut down in progress.
     private var poweringOff = false
     private var quitHint: NSPopover?
-    /// When the menu bar menu opened: the device cards fill up from that moment.
+    /// When the menu bar menu opened: the devices' wheels fill up from that moment.
     private let menuClock = MenuClock()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -186,8 +186,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        // Called on every opening, right before the cards are rebuilt: they render their first frame
-        // already at t = 0 (hidden, empty bar) and enter and fill up from here (`MenuCardMotion`).
+        // Called on every opening, right before the items are rebuilt: they render their first frame
+        // already at t = 0 (hidden, empty wheel) and enter and fill up from here (`MenuCardMotion`).
         menuClock.openedAt = Date()
         if let release = updates.available {
             let version = release.version?.description ?? release.tagName
@@ -199,40 +199,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             menu.addItem(update)
             menu.addItem(.separator())
         }
-        if manager.mice.isEmpty {
+        // The order is fixed now; the levels keep updating while the menu is open.
+        let order = MenuOrder.arrange(manager.mice.map { mouse in
+            let state = manager.states[mouse.id]
+            return (id: mouse.id, percent: state?.percent, charging: state?.isChargingNow == true)
+        })
+        if let order {
+            let configure: (DetectedMouse) -> Void = { [weak self, weak menu] mouse in
+                menu?.cancelTracking()
+                DispatchQueue.main.async { self?.showConfiguration(for: mouse) }
+            }
+            menu.addItem(hosted(LiveMenuDevice(manager: manager, settings: settings, clock: menuClock, mouseID: order.hero,
+                                               index: 0, hero: true, ranked: !order.rows.isEmpty, onConfigure: configure)))
+            if !order.rows.isEmpty {
+                menu.addItem(.separator())
+                menu.addItem(hosted(MenuTimeline(clock: menuClock, index: 1) { t, reduced in
+                    MenuSectionHeader(title: L("By level"), t: t, reduceMotion: reduced)
+                }))
+                for (offset, id) in order.rows.enumerated() {
+                    menu.addItem(hosted(LiveMenuDevice(manager: manager, settings: settings, clock: menuClock, mouseID: id,
+                                                       index: offset + 1, onConfigure: configure)))
+                }
+            }
+        } else {
             menu.addItem(hosted(MenuTimeline(clock: menuClock) { t, reduced in
                 EmptyStateView(t: t, reduceMotion: reduced)
             }))
             let help = item(L("Mouse not listed?"), symbol: "questionmark.circle", key: "", action: #selector(reportDevice))
             menu.addItem(help)
-        } else {
-            for (index, mouse) in manager.mice.enumerated() {
-                let card = LiveMouseCard(manager: manager, settings: settings, clock: menuClock, mouseID: mouse.id,
-                                         index: index) {
-                    [weak self, weak menu] mouse in
-                    menu?.cancelTracking()
-                    DispatchQueue.main.async { self?.showConfiguration(for: mouse) }
-                }
-                menu.addItem(hosted(card))
-            }
         }
         menu.addItem(.separator())
-        menu.addItem(item(L("Open Cheddar"), symbol: "macwindow", key: "o", action: #selector(openMainWindow)))
-        menu.addItem(item(L("Refresh now"), symbol: "arrow.clockwise", key: "r", action: #selector(refresh)))
-        menu.addItem(item(L("Measure DPI…"), symbol: "ruler", key: "d", action: #selector(showMeasureDPI)))
-        menu.addItem(item(L("Preferences…"), symbol: "gearshape", key: ",", action: #selector(showPreferences)))
-        menu.addItem(item(L("Check for Updates…"), symbol: "arrow.down.circle", key: "", action: #selector(checkForUpdatesManually)))
+        menu.addItem(item(L("Open Cheddar"), key: "o", action: #selector(openMainWindow)))
+        menu.addItem(item(L("Refresh now"), key: "r", action: #selector(refresh)))
+        menu.addItem(item(L("Measure DPI…"), key: "d", action: #selector(showMeasureDPI)))
+        menu.addItem(item(L("Preferences…"), key: ",", action: #selector(showPreferences)))
+        menu.addItem(item(L("Check for Updates…"), key: "", action: #selector(checkForUpdatesManually)))
         menu.addItem(.separator())
         let quit = NSMenuItem(title: L("Quit Cheddar"), action: #selector(quitForReal), keyEquivalent: "q")
         quit.keyEquivalentModifierMask = [.command, .option]
         quit.target = self
-        quit.image = NSImage(systemSymbolName: "xmark.square", accessibilityDescription: nil)
         menu.addItem(quit)
     }
 
     func menuWillOpen(_ menu: NSMenu) { refresh() }
 
-    /// Stops the cards' animation timelines.
+    /// Stops the items' animation timelines.
     func menuDidClose(_ menu: NSMenu) { menuClock.openedAt = nil }
 
     private func hosted<V: View>(_ view: V) -> NSMenuItem {
@@ -243,10 +254,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         return menuItem
     }
 
-    private func item(_ title: String, symbol: String, key: String, action: Selector) -> NSMenuItem {
+    /// `symbol`: SF Symbol shown before the title (the menu bar menu's actions have none).
+    private func item(_ title: String, symbol: String? = nil, key: String, action: Selector) -> NSMenuItem {
         let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: key)
         menuItem.target = self
-        menuItem.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        menuItem.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
         return menuItem
     }
 

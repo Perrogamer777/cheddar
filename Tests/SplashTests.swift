@@ -110,6 +110,26 @@ extension DriverTests {
         check(card(nil, charging: true).accessibilityLevel == L("no reading") + ", " + L("charging"),
               "VoiceOver sin nivel: \"sin lectura, cargando\"")
 
+        print("Menú: orden de los dispositivos")
+        func arrange(_ devices: [MenuOrder.Device]) -> [String] {
+            MenuOrder.arrange(devices).map { [$0.hero] + $0.rows } ?? []
+        }
+        check(MenuOrder.arrange([]) == nil, "sin dispositivos → estado vacío")
+        check(arrange([("k2", 64, false), ("x11", 24, false), ("aj159", 82, false)]) == ["x11", "k2", "aj159"],
+              "arriba el de menor nivel; el resto de menor a mayor")
+        check(arrange([("flight", 10, true), ("k2", 70, false)]) == ["k2", "flight"],
+              "uno cargando no va arriba si otro tiene nivel")
+        check(arrange([("a", 80, true), ("b", 20, true)]) == ["b", "a"], "todos cargando → el de menor nivel")
+        check(arrange([("flight", 30, true), ("link", nil, false)]) == ["flight", "link"],
+              "tener nivel pesa más que no estar cargando")
+        check(arrange([("a", nil, false), ("b", 50, false), ("c", nil, true), ("d", 30, false)]) == ["d", "b", "a", "c"],
+              "sin nivel al final, en su orden")
+        check(arrange([("a", nil, true), ("b", nil, false)]) == ["b", "a"], "nadie con nivel → primero el que no carga")
+        check(arrange([("solo", 40, false)]) == ["solo"] && MenuOrder.arrange([("solo", nil, true)])?.rows == [],
+              "un solo dispositivo: arriba, sin filas")
+        check(arrange([("a", 50, false), ("b", 50, false), ("c", 50, false), ("d", 90, false), ("e", 50, true)])
+              == ["a", "b", "c", "e", "d"], "empates: se mantiene el orden original")
+
         print("Animación de inicio: nombre corto")
         check(SplashStatus.shortName("AJAZZ AJ159 Pro", brand: "AJAZZ / Attack Shark") == "AJ159 Pro",
               "AJAZZ AJ159 Pro → AJ159 Pro (marca compartida)")
