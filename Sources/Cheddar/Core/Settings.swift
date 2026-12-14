@@ -85,6 +85,10 @@ final class Settings: ObservableObject {
     func resetSoftwareSettings() {
         pointerOverride = false
         disableAcceleration = false
+        // Back to the acceleration the system is restored to (same fallback as
+        // `PointerController.restore`), so moving a slider later doesn't reapply the old custom one.
+        // `savedSystemAcceleration` still holds it here: the app clears it after this call.
+        pointerAcceleration = savedSystemAcceleration ?? 0.6875
         pointerSensitivity = 1
         buttonRemapEnabled = false
         buttonBindings = ExtraButton.defaults

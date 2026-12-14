@@ -407,6 +407,38 @@ enum DriverTests {
         check(PollingMath.analyze([0, 0.1]) == nil, "muy pocos reports = sin resultado")
         check(PollingMath.nearestStandard(7400) == 8000 && PollingMath.nearestStandard(130) == 125, "frecuencia estándar más cercana")
 
+        print("Restablecer ajustes por software")
+        let resetSuite = "cheddar-tests-reset-\(UUID())"
+        let soft = Settings(defaults: UserDefaults(suiteName: resetSuite)!)
+        // A custom acceleration was applied (the app saved the system's first), then everything is reset.
+        soft.savedSystemAcceleration = 1.5
+        soft.pointerOverride = true
+        soft.disableAcceleration = true
+        soft.pointerAcceleration = 2.5
+        soft.pointerSensitivity = 2
+        soft.buttonRemapEnabled = true
+        soft.buttonBindings[ExtraButton.back.rawValue] = ButtonBinding(action: .disabled)
+        soft.scrollInvertMouse = true
+        soft.scrollSpeed = 3
+        soft.scrollLinear = true
+        soft.scrollLines = 5
+        soft.resetSoftwareSettings()
+        soft.savedSystemAcceleration = nil  // AppDelegate clears it right after the reset
+        check(soft.pointerAcceleration == 1.5, "la aceleración vuelve a la del sistema guardada")
+        check(!soft.pointerOverride && !soft.disableAcceleration && soft.pointerSensitivity == 1,
+              "puntero: sin control de Cheddar, aceleración activa, sensibilidad ×1")
+        check(!soft.buttonRemapEnabled && soft.buttonBindings == ExtraButton.defaults, "botones por defecto")
+        check(!soft.scrollInvertMouse && soft.scrollSpeed == 1 && !soft.scrollLinear && soft.scrollLines == 3, "scroll por defecto")
+        // The sensitivity slider takes control again; the app then applies `pointerAcceleration`.
+        soft.pointerOverride = true
+        soft.pointerSensitivity = 1.5
+        check(soft.pointerAcceleration == 1.5, "mover la sensibilidad después usa la aceleración del sistema, no la vieja")
+        check(Settings(defaults: UserDefaults(suiteName: resetSuite)!).pointerAcceleration == 1.5, "se guarda al reabrir")
+        let unsaved = Settings(defaults: UserDefaults(suiteName: "cheddar-tests-reset-unsaved-\(UUID())")!)
+        unsaved.pointerAcceleration = 2.5
+        unsaved.resetSoftwareSettings()
+        check(unsaved.pointerAcceleration == 0.6875, "sin aceleración guardada → la de fábrica de macOS (0,6875)")
+
         updateTests()
         splashTests()
         mainWindowTests()
