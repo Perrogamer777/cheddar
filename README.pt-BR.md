@@ -66,7 +66,7 @@ Os fabricantes de mouses gamer (AJAZZ, Attack Shark, Razer…) quase nunca lanç
 - ⌨️ **Teclados também**: teclados Bluetooth (Keychron, MX Keys, Magic Keyboard, NuPhy, Lofree…) e teclados que informam a bateria com os usos padrão de HID, agrupados separados dos mouses e com limite próprio de bateria baixa se quiser. Somente leitura, como todo o resto ([detalhes](#teclados)).
 - 🎧 **Headsets também** (macOS): headsets sem fio HyperX (Cloud Flight, Cloud II, Cloud Alpha e Cloud III S Wireless), com ícone de headset e grupo próprio. Somente leitura, como todo o resto ([detalhes](#headsets)).
 - 📊 **Vários mouses ao mesmo tempo**: um cartão por dispositivo com nível, estado de carga e horário da última leitura.
-- 🎯 **Ícone próprio na barra**: um mouse que se enche conforme a carga, para não ser confundido com a bateria do seu Mac. Fica vermelho quando a bateria está baixa.
+- 🎯 **Ícone próprio na barra**: uma roda de queijo em que o que sobra do queijo é a bateria que sobra, para não ser confundida com a bateria do seu Mac. Fica vermelha quando a bateria está baixa.
 - 🔔 **Aviso de bateria baixa** com limite configurável (uma notificação por mouse, sem spam).
 - 🎉 **Aviso de atualizações**: o menu avisa quando sai uma versão nova, com as novidades e um botão para baixá-la.
 - 🔌 **Conexão a quente**: detecta na hora quando você conecta ou desconecta um receptor.
@@ -186,8 +186,6 @@ O Cheddar mostra headsets sem fio junto com os mouses e teclados (por enquanto s
 - **HyperX Cloud II, Cloud Alpha e Cloud III S Wireless** (🧪): o headset informa a porcentagem e se está carregando.
 - **HyperX Cloud Flight Wireless**: o headset informa a **tensão** da bateria, que o Cheddar converte em porcentagem. Ele não informa se está carregando, então o Cheddar detecta isso pela tensão, 5–10 s depois de você conectar o cabo. Durante a carga, a tensão é a do carregador e não indica o nível, então é mostrado o **último nível lido antes da carga** (ou `--` se ainda não houver nenhum).
 
-No estilo **Dispositivo com nível** da barra de menus, o headset sempre mostra a porcentagem ao lado do ícone (mesmo com **Mostrar porcentagem** desativado), porque esse ícone não desenha o nível.
-
 ### Ajude a verificar seu mouse
 
 Tem um dos mouses 🧪? Execute `--print` (veja [Linha de comando](#linha-de-comando)) e abra uma [issue de dispositivo](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml) com o resultado. Se a leitura bater com a do software oficial, o driver passa para ✅.
@@ -244,7 +242,7 @@ Mais informações técnicas: [windows/README.md](windows/README.md).
      xattr -dr com.apple.quarantine /Applications/Cheddar.app
      ```
 
-Depois, o ícone do mouse aparece na barra de menus. Para abri-lo automaticamente, ative **Preferências → Abrir ao iniciar sessão**.
+Depois, a roda de queijo aparece na barra de menus. Para abri-lo automaticamente, ative **Preferências → Abrir ao iniciar sessão**.
 
 > [!TIP]
 > Prefere um zip? Baixe o [Cheddar-macOS.zip](https://github.com/Wachitugo/cheddar/releases/latest/download/Cheddar-macOS.zip), descompacte e mova o app para Aplicativos. Os passos para abri-lo na primeira vez são os mesmos.
@@ -272,9 +270,10 @@ make install      # compila, copia para /Applications e abre
 
 ## Uso
 
-Abra o app: a [janela principal](#janela-principal) se abre, o Cheddar aparece no Dock e um mouse com a porcentagem aparece na barra de menus. Ao clicar nesse ícono, abre-se um menu compacto com:
+Abra o app: a [janela principal](#janela-principal) se abre, o Cheddar aparece no Dock e uma roda de queijo com a porcentagem aparece na barra de menus. Ao clicar nesse ícono, abre-se um menu compacto com:
 
-- **Um cartão por mouse**, com o nível, se está carregando e quando foi lido. O link **Configurar…** abre a configuração do mouse na janela principal.
+- No topo, o dispositivo para **carregar primeiro** (o de menor nível entre os que não estão carregando), com uma roda de queijo grande, a porcentagem e quando foi lido.
+- **Por nível**: os demais dispositivos, do menor para o maior e os sem leitura por último, cada um com uma roda pequena e a porcentagem (e um raio verde se estiver carregando). Clicar em um dispositivo abre a configuração dele na janela principal.
 - **Abrir o Cheddar** (⌘O).
 - **Atualizar agora** (⌘R).
 - **Medir DPI…** (⌘D) e **Preferências…** (⌘,), que abrem essas seções da janela principal.
@@ -328,7 +327,7 @@ Ao abrir o Cheddar (macOS e Windows), o ícone se enche de queijo enquanto termi
 | **Dispositivos** | Lista de mouses detectados (marca, VID:PID, driver, status), mouse exibido na barra (automático = o de menor bateria) e drivers experimentais ativados ou não |
 | **Geral** | Abrir ao iniciar sessão, animação de abertura, intervalo de atualização (30 s, 1, 2 ou 5 min) e [idioma](#idiomas) |
 | **Dock** | [Ícone no Dock](#janela-principal): só com a janela aberta (padrão), sempre ou nunca; e mostrar bateria baixa no ícone do Dock |
-| **Barra de menus** | Estilo do ícone (mouse com nível, símbolo do sistema ou somente texto) e mostrar ou ocultar a porcentagem |
+| **Barra de menus** | Estilo do ícone (roda de queijo, símbolo do sistema ou somente texto) e mostrar ou ocultar a porcentagem |
 | **Bateria baixa** | Limite (5–50 %) e notificação. Vermelho abaixo do limite e laranja abaixo do dobro |
 | **Atualizações** | Verificar atualizações automaticamente (ativado por padrão), data da última verificação e botão *Verificar agora* |
 

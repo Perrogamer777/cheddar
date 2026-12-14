@@ -67,7 +67,7 @@ Gaming mouse makers (AJAZZ, Attack Shark, Razer…) rarely ship their software f
 - ⌨️ **Keyboards too**: Bluetooth keyboards (Keychron, MX Keys, Magic Keyboard, NuPhy, Lofree…) and keyboards that report their battery with the standard HID usages, grouped apart from mice, with their own low battery threshold if you want. Read-only, like everything else ([details](#keyboards)).
 - 🎧 **Headsets too** (macOS): HyperX wireless headsets (Cloud Flight, Cloud II, Cloud Alpha and Cloud III S Wireless), with a headphones icon and their own group. Read-only, like everything else ([details](#headsets)).
 - 📊 **Several mice at once**: one card per device with level, charging state and time of the last reading.
-- 🎯 **Its own menu bar icon**: a mouse that fills up with the charge, so it isn't confused with your Mac's battery. It turns red when the battery is low.
+- 🎯 **Its own menu bar icon**: a cheese wheel where what's left of the cheese is the battery that's left, so it isn't confused with your Mac's battery. It turns red when the battery is low.
 - 🔔 **Low battery alert** with a configurable threshold (one notification per mouse, no spam).
 - 🎉 **Update notices**: the menu tells you when a new version is out, with its release notes and a download button.
 - 🔌 **Hot-plugging**: instantly detects when you connect or disconnect a receiver.
@@ -187,8 +187,6 @@ Cheddar shows wireless headsets next to mice and keyboards (macOS only for now),
 - **HyperX Cloud II, Cloud Alpha and Cloud III S Wireless** (🧪): the headset reports its percentage and whether it's charging.
 - **HyperX Cloud Flight Wireless**: the headset reports its battery **voltage**, which Cheddar converts to a percentage. It doesn't say whether it's charging, so Cheddar detects it from the voltage, 5–10 s after you plug in the cable. While it charges the voltage is the charger's and doesn't tell the level, so the level shown is the **last one read before charging** (or `--` if there's none yet).
 
-In the menu bar's **Device with level** style, a headset always shows its percentage next to the headphones icon (even with **Show percentage** off), since that icon has no level drawn.
-
 ### Help verify your mouse
 
 Do you have one of the 🧪 mice? Run `--print` (see [Command line](#command-line)) and open a [device issue](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml) with the result. If the reading matches the official software, the driver becomes ✅.
@@ -245,7 +243,7 @@ More technical information: [windows/README.md](windows/README.md).
      xattr -dr com.apple.quarantine /Applications/Cheddar.app
      ```
 
-The mouse icon then appears in the menu bar. To open it automatically, turn on **Preferences → Open at login**.
+The cheese wheel then appears in the menu bar. To open it automatically, turn on **Preferences → Open at login**.
 
 > [!TIP]
 > Prefer a zip? Download [Cheddar-macOS.zip](https://github.com/Wachitugo/cheddar/releases/latest/download/Cheddar-macOS.zip), unzip it and move the app to Applications. The first-launch steps are the same.
@@ -273,9 +271,10 @@ make install      # builds, copies to /Applications and opens it
 
 ## Usage
 
-Open the app: the [main window](#main-window) opens, Cheddar appears in the Dock, and a mouse with the percentage appears in the menu bar. Clicking the menu bar icon opens a compact menu with:
+Open the app: the [main window](#main-window) opens, Cheddar appears in the Dock, and a cheese wheel with the percentage appears in the menu bar. Clicking the menu bar icon opens a compact menu with:
 
-- **One card per mouse**, with its level, whether it's charging and when it was read. The **Configure…** link opens the mouse's configuration in the main window.
+- On top, the device to **charge first** (the lowest level among those not charging), with a big cheese wheel, its percentage and when it was read.
+- **By level**: the other devices, lowest first and those without a reading last, each with a small wheel and its percentage (and a green bolt while charging). Clicking a device opens its configuration in the main window.
 - **Open Cheddar** (⌘O).
 - **Refresh now** (⌘R).
 - **Measure DPI…** (⌘D) and **Preferences…** (⌘,), which open those sections of the main window.
@@ -329,7 +328,7 @@ When you open Cheddar (macOS and Windows), the icon fills with cheese while the 
 | **Devices** | List of detected mice (brand, VID:PID, driver, status), the mouse shown in the menu bar (automatic = the one with the lowest battery) and whether experimental drivers are on |
 | **General** | Open at login, launch animation, refresh interval (30 s, 1, 2 or 5 min) and [language](#languages) |
 | **Dock** | [Dock icon](#main-window): only while the window is open (default), always, or never; and show low battery on the Dock icon |
-| **Menu bar** | Icon style (mouse with level, system symbol or text only) and show or hide the percentage |
+| **Menu bar** | Icon style (cheese wheel, system symbol or text only) and show or hide the percentage |
 | **Low battery** | Threshold (5–50 %) and notification. Red is used below the threshold and orange below twice the threshold |
 | **Updates** | Check for updates automatically (on by default), date of the last check and a *Check now* button |
 
