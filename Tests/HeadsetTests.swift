@@ -8,6 +8,10 @@ extension DriverTests {
         check(HyperXHeadsetDriver.parseCloudFlight(reply) == BatteryReading(percent: 85, charging: false),
               "frame real 21 ff 05 0f 5d (3933 mV) → 85 %")
         check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x10, 0x20])?.charging == true, "21 ff 05 10 20 (4128 mV) → cargando")
+        let charging = HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x11, 0x3A])
+        check(charging?.charging == true && charging?.levelKnown == false && charging?.percent == 100,
+              "21 ff 05 11 3a (4410 mV, real cargando) → nivel desconocido, 100 % solo de respaldo")
+        check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x0F, 0x59])?.levelKnown == true, "3929 mV (desenchufado) → nivel conocido")
         check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x0B, 0xB8])?.percent == 5, "3000 mV, bajo la tabla → 5 %")
         check(HyperXHeadsetDriver.parseCloudFlight([0x64, 0x03]) == nil, "64 03 (apagado) ignorado")
 
@@ -24,6 +28,14 @@ extension DriverTests {
               "verificado (aparece sin experimentales), tipo audífonos")
         check(found.first?.cliLine(BatteryReading(percent: 85, charging: false))
               == "[Verified] HyperX Cloud Flight Wireless (HyperX, 0951:1723): 85% · headset", "línea de --print")
+        let unknown = BatteryReading(percent: 100, charging: true, levelKnown: false)
+        check(found.first?.cliLine(unknown)
+              == "[Verified] HyperX Cloud Flight Wireless (HyperX, 0951:1723): level unknown · headset · charging",
+              "línea de --print cargando: sin un 100 % falso")
+        check(DeviceManager.percent(unknown, previous: 85) == 85, "cargando tras una lectura de 85 % → sigue en 85 %")
+        check(DeviceManager.percent(unknown, previous: nil) == 100, "cargando sin lectura previa → valor de respaldo")
+        check(DeviceManager.percent(BatteryReading(percent: 90, charging: false), previous: 85) == 90,
+              "lectura normal reemplaza el porcentaje")
 
         print("HyperX Cloud II / Alpha / III S Wireless (experimentales)")
         check(HyperXHeadsetDriver.parse([0x06, 0xFF, 0xBB, 0x02, 0, 0x0F, 0x5D, 85], HyperXHeadsetDriver.cloudII)?.percent == 85,

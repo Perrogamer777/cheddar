@@ -91,6 +91,9 @@ struct BatteryReading: Equatable {
     /// `true` si este modelo concreto fue verificado en hardware real, aunque el driver
     /// sea experimental (p. ej. Attack Shark X8 Plus, confirmado por la comunidad en el issue #1).
     var verified: Bool = false
+    /// `false` when the device can't tell its level in this reading (a Cloud Flight while charging):
+    /// `percent` is only a fallback and the last known level is kept.
+    var levelKnown = true
 }
 
 /// Un par usage page / usage de una top-level collection.
@@ -267,7 +270,7 @@ struct DetectedMouse: Identifiable {
         state.modelName = r.deviceName
         state.verified = r.verified
         let shown = displayName(state)
-        var line = "[\(status(state).cliTitle)] \(shown) (\(brand), \(info.vidPid)): \(r.percent)%"
+        var line = "[\(status(state).cliTitle)] \(shown) (\(brand), \(info.vidPid)): " + (r.levelKnown ? "\(r.percent)%" : "level unknown")
         if kind != .mouse { line += " · \(kind.cliTitle)" }
         if r.charging == true { line += " · charging" }
         if r.deviceName != nil, !info.product.isEmpty, info.product != shown { line += " · receiver: \(info.product)" }

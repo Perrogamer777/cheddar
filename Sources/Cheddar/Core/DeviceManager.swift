@@ -107,7 +107,7 @@ final class DeviceManager: ObservableObject {
         guard mice.contains(where: { $0.id == mouse.id }) else { return }
         var state = states[mouse.id] ?? MouseState()
         if let reading {
-            state.percent = reading.percent
+            state.percent = Self.percent(reading, previous: state.percent)
             state.charging = reading.charging
             state.modelName = reading.deviceName ?? state.modelName
             state.verified = reading.verified
@@ -118,6 +118,12 @@ final class DeviceManager: ObservableObject {
             state.stale = state.percent != nil
         }
         states[mouse.id] = state
+    }
+
+    /// Percent to show after `reading`: a reading without a known level keeps the previous one and
+    /// only falls back to its own percent when there is none yet.
+    static func percent(_ reading: BatteryReading, previous: Int?) -> Int {
+        reading.levelKnown ? reading.percent : previous ?? reading.percent
     }
 
     /// El mouse que se muestra en la barra: el elegido, o automático

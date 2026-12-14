@@ -6,9 +6,12 @@ import Foundation
 ///
 /// - **Cloud Flight Wireless** (`0951:1723`, `0951:16C4`): `21 FF 05` zero-padded to 20 bytes;
 ///   reply `21 FF 05 <mV hi> <mV lo> …` (big-endian millivolts), mapped to a percent with
-///   HyperHeadset's threshold table. From 4116 mV on the headset is charging and the level is
-///   unknown. Power (`64 01`/`64 03`), mute (`65 …`) and volume reports are ignored. Verified in
-///   Cheddar on `0951:1723`: `21 FF 05 0F 5D` = 3933 mV → 85 %.
+///   HyperHeadset's threshold table. From 4116 mV on the headset is charging and the voltage is the
+///   charger's, so the level is unknown: the reading says so and Cheddar keeps the last level.
+///   Power (`64 01`/`64 03`), mute (`65 …`) and volume reports are ignored. Verified in Cheddar on
+///   `0951:1723`: `21 FF 05 0F 5D` = 3933 mV → 85 %. Measured there: unplugged, a steady 3929 mV;
+///   5–10 s after plugging the cable it passes 4116 mV (3981, 4115, 4238, 4391) and settles at
+///   4406–4426 mV while charging; unplugged, it drops at once to 3950 mV and then decays slowly.
 /// - **Cloud II Wireless** (`03F0:0696`, `03F0:018B`): `06 FF BB 02` → byte 7 = percent;
 ///   `06 FF BB 03` → byte 4 = charging state.
 /// - **Cloud Alpha Wireless** (`03F0:098D`): `21 BB 0B` → byte 3 = percent; `21 BB 0C` → byte 3 = charging state.
@@ -98,9 +101,10 @@ struct HyperXHeadsetDriver: BatteryDriver {
         guard r.count >= 5, r.starts(with: [0x21, 0xFF, 0x05]) else { return nil }
         let millivolts = Int(r[3]) << 8 | Int(r[4])
         guard millivolts > 0 else { return nil }
-        // ponytail: the level is unknown while charging, so a charging Cloud Flight shows 100 % until
-        // unplugged; keeping the last level needs a "level unknown" flag in BatteryReading/DeviceManager.
-        return BatteryReading(percent: percent(fromMillivolts: millivolts), charging: millivolts >= 4116)
+        // Charging: the voltage is the charger's and the table clamps to 100 %; that value is only the
+        // fallback for a first reading (DeviceManager keeps the last known level).
+        let charging = millivolts >= 4116
+        return BatteryReading(percent: percent(fromMillivolts: millivolts), charging: charging, levelKnown: !charging)
     }
 
     /// Percent reply of `query`; 0 or `FF` (headset off) is no reading.
