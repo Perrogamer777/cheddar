@@ -16,7 +16,7 @@ final class DeviceManager: ObservableObject {
 
     private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
     private let readQueue = DispatchQueue(label: "io.github.wachitugo.cheddar.read", qos: .utility)
-    private var isRefreshing = false
+    private var refreshGate = RefreshGate()
     private var pendingRebuild: DispatchWorkItem?
 
     init(includeExperimental: Bool) {
@@ -89,18 +89,23 @@ final class DeviceManager: ObservableObject {
     }
 
     /// Consulta la batería de todos los mouses en segundo plano.
+    ///
+    /// A call made while a read is running is not dropped: that read only has the old device list,
+    /// so one more refresh runs right after it (see `RefreshGate`).
     func refresh() {
-        guard !isRefreshing else { return }
         let snapshot = mice
-        guard !snapshot.isEmpty else { return }
-        isRefreshing = true
+        guard !snapshot.isEmpty, refreshGate.request() else { return }
         readQueue.async { [weak self] in
             for mouse in snapshot {
                 let reading = mouse.driver.read(mouse.info)
                 DispatchQueue.main.async { self?.apply(reading, to: mouse) }
             }
-            DispatchQueue.main.async { self?.isRefreshing = false }
+            DispatchQueue.main.async { self?.finishRefresh() }
         }
+    }
+
+    private func finishRefresh() {
+        if refreshGate.finish() { refresh() }
     }
 
     private func apply(_ reading: BatteryReading?, to mouse: DetectedMouse) {
@@ -129,5 +134,35 @@ final class DeviceManager: ObservableObject {
             return lowest
         }
         return mice.first { $0.driver.status == .verified } ?? mice.first
+    }
+}
+
+/// Lets one battery refresh run at a time without losing requests made during it.
+///
+/// A request made while a refresh is running is remembered, and any number of them collapse into
+/// a single extra refresh once the running one finishes. Pure value type so it can be tested
+/// without an `IOHIDManager`; `DeviceManager` only touches it on the main thread.
+struct RefreshGate {
+    private var isRunning = false
+    private var isPending = false
+
+    /// Returns `true` if the caller should start a refresh now. While one is running it returns
+    /// `false` and remembers the request.
+    mutating func request() -> Bool {
+        if isRunning {
+            isPending = true
+            return false
+        }
+        isRunning = true
+        return true
+    }
+
+    /// Marks the running refresh as finished. Returns `true` if a request arrived meanwhile, so
+    /// the caller should refresh once more.
+    mutating func finish() -> Bool {
+        let runAgain = isPending
+        isRunning = false
+        isPending = false
+        return runAgain
     }
 }

@@ -408,6 +408,7 @@ enum DriverTests {
         check(PollingMath.nearestStandard(7400) == 8000 && PollingMath.nearestStandard(130) == 125, "frecuencia estándar más cercana")
 
         updateTests()
+        refreshGateTests()
         splashTests()
         mainWindowTests()
         dockPinTests()
