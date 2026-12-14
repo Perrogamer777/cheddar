@@ -9,11 +9,27 @@ extension DriverTests {
               "frame real 21 ff 05 0f 5d (3933 mV) → 85 %")
         check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x10, 0x20])?.charging == true, "21 ff 05 10 20 (4128 mV) → cargando")
         let charging = HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x11, 0x3A])
-        check(charging?.charging == true && charging?.levelKnown == false && charging?.percent == 100,
-              "21 ff 05 11 3a (4410 mV, real cargando) → nivel desconocido, 100 % solo de respaldo")
+        check(charging?.charging == true && charging?.levelKnown == false,
+              "21 ff 05 11 3a (4410 mV, real cargando) → nivel desconocido")
         check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x0F, 0x59])?.levelKnown == true, "3929 mV (desenchufado) → nivel conocido")
         check(HyperXHeadsetDriver.parseCloudFlight([0x21, 0xFF, 0x05, 0x0B, 0xB8])?.percent == 5, "3000 mV, bajo la tabla → 5 %")
         check(HyperXHeadsetDriver.parseCloudFlight([0x64, 0x03]) == nil, "64 03 (apagado) ignorado")
+
+        typealias Flight = HyperXHeadsetDriver
+        let ramp = Flight.classify(first: 3981, second: 4115)
+        check(Flight.rampBand.contains(3981) && ramp.charging == true && !ramp.levelKnown,
+              "rampa al enchufar 3981 → 4115 mV → cargando, nivel desconocido (no un 100 % falso)")
+        let nearFull = Flight.classify(first: 4013, second: 4014)
+        check(Flight.rampBand.contains(4013) && nearFull == BatteryReading(percent: 100, charging: false),
+              "4013 → 4014 mV estable (casi lleno, desenchufado) → 100 %, no cargando")
+        check(Flight.classify(first: 3981, second: 3960) == BatteryReading(percent: 95, charging: false),
+              "en la banda sin subir 20 mV → se usa la segunda muestra")
+        check(!Flight.rampBand.contains(3929) && Flight.classify(first: 3929, second: nil) == BatteryReading(percent: 85, charging: false),
+              "3929 mV (desenchufado) → una sola muestra, 85 % como antes")
+        let charger = Flight.classify(first: 4238, second: nil)
+        check(!Flight.rampBand.contains(4116) && !Flight.rampBand.contains(4238) && charger.charging == true && !charger.levelKnown,
+              "≥ 4116 mV en la primera muestra → cargando sin segunda muestra")
+        check(Flight.rampBand.contains(3940) && !Flight.rampBand.contains(3939), "la segunda muestra solo desde 3940 mV")
 
         let flight = HIDDeviceInfo(vendorID: 0x0951, productID: 0x1723, usagePage: 0x000C, usage: 0x0001,
                                    usagePairs: [HIDUsagePair(page: 0x000C, usage: 0x0001), HIDUsagePair(page: 0xFFC0, usage: 0x0001),
@@ -33,7 +49,7 @@ extension DriverTests {
               == "[Verified] HyperX Cloud Flight Wireless (HyperX, 0951:1723): level unknown · headset · charging",
               "línea de --print cargando: sin un 100 % falso")
         check(DeviceManager.percent(unknown, previous: 85) == 85, "cargando tras una lectura de 85 % → sigue en 85 %")
-        check(DeviceManager.percent(unknown, previous: nil) == 100, "cargando sin lectura previa → valor de respaldo")
+        check(DeviceManager.percent(unknown, previous: nil) == nil, "cargando sin lectura previa → sin nivel (--), no un 100 % inventado")
         check(DeviceManager.percent(BatteryReading(percent: 90, charging: false), previous: 85) == 90,
               "lectura normal reemplaza el porcentaje")
 
@@ -48,5 +64,21 @@ extension DriverTests {
               "III S: 0c 02 03 01 00 06 3c → 60 %")
         check(HyperXHeadsetDriver.parse([0x0C, 0x02, 0x03, 0x01, 0x00, 0x06, 0xFF], HyperXHeadsetDriver.cloudIIIS) == nil,
               "III S: FF = audífonos apagados")
+
+        let headsets = HyperXHeadsetDriver.others
+        let alpha = HIDDeviceInfo(vendorID: 0x03F0, productID: 0x098D, usagePage: 0xFF00, usage: 0x0001,
+                                  usagePairs: [HIDUsagePair(page: 0xFF00, usage: 0x0001), HIDUsagePair(page: 0x000C, usage: 0x0001)],
+                                  maxOutputReportSize: 64)
+        check(alpha.simulatedCollections.map(headsets.matches) == [true, false], "Alpha 03F0:098D: solo la colección primaria")
+        let alphaNoOutput = HIDDeviceInfo(vendorID: 0x03F0, productID: 0x098D, usagePage: 0xFF00, usage: 0x0001)
+        check(!headsets.matches(alphaNoOutput), "Alpha sin output report (maxOutputReportSize 0) → rechazado")
+        let cloudII = HIDDeviceInfo(vendorID: 0x03F0, productID: 0x0696, usagePage: 0x000C, usage: 0x0001,
+                                    usagePairs: [HIDUsagePair(page: 0x000C, usage: 0x0001), HIDUsagePair(page: 0xFF90, usage: 0x0303)],
+                                    maxOutputReportSize: 20)
+        check(cloudII.simulatedCollections.map(headsets.matches) == [false, true], "Cloud II 03F0:0696: solo FF90:0303")
+        let cloudIIIS = HIDDeviceInfo(vendorID: 0x03F0, productID: 0x02CC, usagePage: 0x000C, usage: 0x0001,
+                                      usagePairs: [HIDUsagePair(page: 0x000C, usage: 0x0001), HIDUsagePair(page: 0x01C0, usage: 0x0001)],
+                                      maxOutputReportSize: 64)
+        check(cloudIIIS.simulatedCollections.map(headsets.matches) == [false, true], "Cloud III S 03F0:02CC: solo 01C0:0001")
     }
 }

@@ -12,6 +12,9 @@ import Foundation
 ///   `0951:1723`: `21 FF 05 0F 5D` = 3933 mV → 85 %. Measured there: unplugged, a steady 3929 mV;
 ///   5–10 s after plugging the cable it passes 4116 mV (3981, 4115, 4238, 4391) and settles at
 ///   4406–4426 mV while charging; unplugged, it drops at once to 3950 mV and then decays slowly.
+///   Near full and unplugged it also sits at a steady 4013 mV, so a sample in 3940–4115 mV may be
+///   either: the driver takes a second one 0.5 s later and a rise of 20 mV or more is the charge
+///   ramp (charging, level unknown); otherwise the second sample is the reading (`classify`).
 /// - **Cloud II Wireless** (`03F0:0696`, `03F0:018B`): `06 FF BB 02` → byte 7 = percent;
 ///   `06 FF BB 03` → byte 4 = charging state.
 /// - **Cloud Alpha Wireless** (`03F0:098D`): `21 BB 0B` → byte 3 = percent; `21 BB 0C` → byte 3 = charging state.
@@ -76,7 +79,14 @@ struct HyperXHeadsetDriver: BatteryDriver {
               let channel = HIDChannel(info) else { return nil }
         switch model.proto {
         case .cloudFlight:
-            return Self.send(channel, [0x21, 0xFF, 0x05], length: 20, accept: Self.parseCloudFlight)
+            let sample = { Self.send(channel, [0x21, 0xFF, 0x05], length: 20, accept: Self.millivolts) }
+            guard let first = sample() else { return nil }
+            var second: Int?
+            if Self.rampBand.contains(first) {
+                Thread.sleep(forTimeInterval: 0.5)  // off the UI: DeviceManager's read queue or --print
+                second = sample()
+            }
+            return Self.classify(first: first, second: second)
         case .percent(let query):
             guard var reading = Self.send(channel, query.battery, length: query.length, accept: { Self.parse($0, query) })
             else { return nil }
@@ -97,13 +107,33 @@ struct HyperXHeadsetDriver: BatteryDriver {
 
     static func percent(fromMillivolts millivolts: Int) -> Int { max(thresholds.filter { $0 <= millivolts }.count, 1) * 5 }
 
-    static func parseCloudFlight(_ r: [UInt8]) -> BatteryReading? {
+    /// Millivolts of a `21 FF 05` reply; any other report is `nil`.
+    static func millivolts(_ r: [UInt8]) -> Int? {
         guard r.count >= 5, r.starts(with: [0x21, 0xFF, 0x05]) else { return nil }
         let millivolts = Int(r[3]) << 8 | Int(r[4])
-        guard millivolts > 0 else { return nil }
-        // Charging: the voltage is the charger's and the table clamps to 100 %; that value is only the
-        // fallback for a first reading (DeviceManager keeps the last known level).
-        let charging = millivolts >= 4116
+        return millivolts > 0 ? millivolts : nil
+    }
+
+    /// A single sample, without the charge-ramp check.
+    static func parseCloudFlight(_ r: [UInt8]) -> BatteryReading? { millivolts(r).map { classify(first: $0, second: nil) } }
+
+    /// From this voltage on the headset is charging and the voltage is the charger's.
+    static let chargingMillivolts = 4116
+    /// A first sample here may be the charge ramp or a steady near-full battery: `read` takes a second one.
+    static let rampBand = 3940..<chargingMillivolts
+
+    /// A first sample in `rampBand` followed by a rise of 20 mV or more is the charge ramp; otherwise
+    /// the second sample (if any) is the reading. Charging readings don't know the level (the table
+    /// clamps to 100 %): `levelKnown` is `false` and DeviceManager keeps the last known level.
+    static func classify(first: Int, second: Int?) -> BatteryReading {
+        var millivolts = first
+        if rampBand.contains(first), let second {
+            if second - first >= 20 {
+                return BatteryReading(percent: percent(fromMillivolts: second), charging: true, levelKnown: false)
+            }
+            millivolts = second
+        }
+        let charging = millivolts >= chargingMillivolts
         return BatteryReading(percent: percent(fromMillivolts: millivolts), charging: charging, levelKnown: !charging)
     }
 

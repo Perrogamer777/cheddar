@@ -120,10 +120,10 @@ final class DeviceManager: ObservableObject {
         states[mouse.id] = state
     }
 
-    /// Percent to show after `reading`: a reading without a known level keeps the previous one and
-    /// only falls back to its own percent when there is none yet.
-    static func percent(_ reading: BatteryReading, previous: Int?) -> Int {
-        reading.levelKnown ? reading.percent : previous ?? reading.percent
+    /// Percent to show after `reading`: a reading without a known level keeps the previous one, or
+    /// none (`nil`, shown as "--") if there is none yet; its own percent is never shown.
+    static func percent(_ reading: BatteryReading, previous: Int?) -> Int? {
+        reading.levelKnown ? reading.percent : previous
     }
 
     /// El mouse que se muestra en la barra: el elegido, o automático

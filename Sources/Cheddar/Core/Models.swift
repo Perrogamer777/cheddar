@@ -92,7 +92,7 @@ struct BatteryReading: Equatable {
     /// sea experimental (p. ej. Attack Shark X8 Plus, confirmado por la comunidad en el issue #1).
     var verified: Bool = false
     /// `false` when the device can't tell its level in this reading (a Cloud Flight while charging):
-    /// `percent` is only a fallback and the last known level is kept.
+    /// `percent` is not shown and the last known level, if any, is kept.
     var levelKnown = true
 }
 
