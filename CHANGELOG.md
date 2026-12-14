@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 - `make release-local`: plan B to build, verify and publish the macOS files of a release from a Mac when GitHub has no macOS runner available. CI workflows can be run by hand and have a 30-minute limit.
+- **Headsets** (macOS): Cheddar now shows wireless headsets next to mice and keyboards, with a headphones icon in the cards, the menu bar, Preferences and the launch animation, and a **Headsets** group in **Devices**. Like keyboards, headsets are **read-only**: *Configure…* only has the **Battery** tab. Other devices whose name says headset or headphones are shown as headsets too.
+- **HyperX headsets** (macOS): **Cloud Flight Wireless** (`0951:1723`, ✅ verified on real hardware by [@Perrogamer777](https://github.com/Perrogamer777); `0951:16C4` 🧪) and, experimental, **Cloud II Wireless** (`03F0:0696`, `03F0:018B`), **Cloud Alpha Wireless** (`03F0:098D`) and **Cloud III S Wireless** (`03F0:02CC`). The Cloud Flight reports its battery voltage: charging is detected from it 5–10 s after plugging in the cable, and while it charges the level shown is the last one read before charging (or `--`), never a made-up 100 %.
+- `--print` adds `· headset` to headset lines and prints `level unknown` instead of a percentage for a reading without a level (a Cloud Flight that is charging).
+
+### Changed
+- The launch animation shows the icon of the primary device's kind (headphones, keyboard…) instead of always a mouse.
 
 ## [1.4.0] - 2026-12-11
 

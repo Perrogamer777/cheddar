@@ -152,6 +152,23 @@ Sources: [flozz/rivalcfg](https://github.com/flozz/rivalcfg) (WTFPL), [3F3Feng/t
 - **Pulsefire Haste Wireless** (`028E` receiver, `048E` wired), from [okms/haste-control](https://github.com/okms/haste-control) (MIT, verified on macOS). Collection `0xFF00`/`0x01`, 64-byte output without ID `51 00…`. Response `51 00 00 09 <level> <charging> <threshold> … <mV LE>`. The response `51 … 02 EC AC` means "no data" (mouse asleep).
 - **Pulsefire Haste 2 Wireless** (`0D97`, `0F98`), NGENUITY protocol documented by HaloBattery. Output with report ID `0x50`: `50 02 00…`. Response with ID `0x51`: `51 02 <level> <state> <temp i16> <mV u16>`. State: 0 not charging, 1 charging, 2 full, 3 error, `FF` unknown.
 
+## HyperX headsets (VID `0x0951`, `0x03F0`) · ✅ Cloud Flight `0951:1723` verified, others 🧪 experimental
+
+Sources: [LennardKittner/HyperHeadset](https://github.com/LennardKittner/HyperHeadset) (MIT, voltage table and all four protocols), [srn/hyperx-cloud-flight-wireless](https://github.com/srn/hyperx-cloud-flight-wireless) and [kondinskis/hyperx-cloud-flight](https://github.com/kondinskis/hyperx-cloud-flight) (MIT, Cloud Flight), and [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) (GPL-3.0, facts only).
+
+Every request is a status query sent as an output report (report ID first, zero-padded), answered by an input report that echoes the request header. With the headset off there is no reply.
+
+- **Cloud Flight Wireless** (`0951:1723` ✅, `0951:16C4` 🧪): request `21 FF 05` padded to 20 bytes, through collection `FF90:0303` (`FF53:0303` on `16C4`). Response `21 FF 05 <mV hi> <mV lo> …` (big-endian millivolts). Power (`64 01`/`64 03`), mute (`65 …`) and volume reports are ignored.
+  - Millivolts → percent with HyperHeadset's table: each threshold reached adds 5 % (`3328 3584 3674 3704 3732 3744 3754 3764 3774 3784 3794 3804 3824 3840 3860 3890 3910 3940 3960 3970`), 5 % minimum. Verified example: `21 FF 05 0F 5D` = 3933 mV → 85 %.
+  - The headset doesn't report charging; it's deduced from the voltage. Measured on `0951:1723`: unplugged, a steady 3929 mV; 5–10 s after plugging in the cable it climbs past 4116 mV (3981, 4115, 4238, 4391) and settles at 4406–4426 mV while charging; unplugged, it drops at once to ~3950 mV and then decays slowly.
+  - From 4116 mV on the voltage is the charger's: the reading is *charging, level unknown* and Cheddar keeps the last level read before charging (or shows `--` if there's none).
+  - Near full and unplugged it also sits at a steady 4013 mV, so a first sample in 3940–4115 mV gets a second one 0.5 s later: a rise of 20 mV or more is the charge ramp (charging, level unknown); otherwise the second sample is the reading.
+  - The interface has several collections and the reply arrives through any of them: the driver claims only one, so the headset is listed once.
+- **Cloud II Wireless** (`03F0:0696`, `03F0:018B`), collection `FF90:0303`, 20 bytes: `06 FF BB 02` → byte 7 = percent; `06 FF BB 03` → byte 4 = charging state.
+- **Cloud Alpha Wireless** (`03F0:098D`), the interface's primary collection, 64 bytes: `21 BB 0B` → byte 3 = percent; `21 BB 0C` → byte 3 = charging state.
+- **Cloud III S Wireless** (`03F0:02CC`), collection `01C0:0001`, 64 bytes: `0C 02 03 01 00 06` → byte 6 = percent (`FF` = headset off); `0C 02 03 01 00 48` → byte 6 = charging state.
+- Charging state: `0` not charging, `1` charging, `2` full. A percent of `0` or `FF` is no reading.
+
 ## Glorious and LAMZU Maya X (Sinowealth) · 🧪 experimental
 
 Sources: HaloBattery (MIT, confirmed on Model O, O- and Maya X), [Ryu-CZ/hid-glorious-battery](https://github.com/Ryu-CZ/hid-glorious-battery) and [korkje/mxw](https://github.com/korkje/mxw).

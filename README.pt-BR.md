@@ -64,6 +64,7 @@ Os fabricantes de mouses gamer (AJAZZ, Attack Shark, Razer…) quase nunca lanç
 
 - 🖱️ **Multimarca**: um driver por família de receptor (AJAZZ, SteelSeries, HyperX, Glorious, Pulsar, VXE/ATK, LAMZU, Attack Shark, Logitech, Razer, Ninjutso, Darmoshark e mouses Bluetooth).
 - ⌨️ **Teclados também**: teclados Bluetooth (Keychron, MX Keys, Magic Keyboard, NuPhy, Lofree…) e teclados que informam a bateria com os usos padrão de HID, agrupados separados dos mouses e com limite próprio de bateria baixa se quiser. Somente leitura, como todo o resto ([detalhes](#teclados)).
+- 🎧 **Headsets também** (macOS): headsets sem fio HyperX (Cloud Flight, Cloud II, Cloud Alpha e Cloud III S Wireless), com ícone de headset e grupo próprio. Somente leitura, como todo o resto ([detalhes](#headsets)).
 - 📊 **Vários mouses ao mesmo tempo**: um cartão por dispositivo com nível, estado de carga e horário da última leitura.
 - 🎯 **Ícone próprio na barra**: um mouse que se enche conforme a carga, para não ser confundido com a bateria do seu Mac. Fica vermelho quando a bateria está baixa.
 - 🔔 **Aviso de bateria baixa** com limite configurável (uma notificação por mouse, sem spam).
@@ -111,6 +112,11 @@ Os fabricantes de mouses gamer (AJAZZ, Attack Shark, Razer…) quase nunca lanç
 | **HyperX** | Pulsefire Haste Wireless (receptor / cabo) | `03F0:028E`, `03F0:048E` | 🧪 | haste-control |
 | HyperX | Pulsefire Haste 2 Wireless, Haste 2 Mini, Haste 2 Core Wireless, Pulsefire Saga Pro | `03F0:0D97`, `0F98`, `0DA0`, `0AB5`, `06BF` | 🧪 | HaloBattery, ngenuity-linux-cli |
 | HyperX | Pulsefire Dart (receptor) | `0951:16E1` | 🧪 | hyperx_pulsefire_dart_reverse_engineering |
+| HyperX | Headset **Cloud Flight Wireless** | `0951:1723` | ✅ | verificado por [@Perrogamer777](https://github.com/Perrogamer777) |
+| HyperX | Headset Cloud Flight Wireless (outro PID) | `0951:16C4` | 🧪 | HyperHeadset, hyperx-cloud-flight, hyperx-cloud-flight-wireless, HeadsetControl (apenas fatos) |
+| HyperX | Headset Cloud II Wireless (versão HP) | `03F0:0696`, `03F0:018B` | 🧪 | HyperHeadset, HeadsetControl (apenas fatos) |
+| HyperX | Headset Cloud Alpha Wireless | `03F0:098D` | 🧪 | HyperHeadset, HeadsetControl (apenas fatos) |
+| HyperX | Headset Cloud III S Wireless | `03F0:02CC` | 🧪 | HyperHeadset, HeadsetControl (apenas fatos) |
 | **Glorious** | Model O, O-, D e D- Wireless (receptor e cabo) | `258A:2022`, `2024`, `2023`, `2025`, `2011`, `2013`, `2012`, `2014` | 🧪 | HaloBattery, mxw |
 | Glorious | Série 2: Model O 2 Wireless, Model O PRO Wireless, Model D 2 PRO | `258A:2033`, `2027`, `2034`, `2036`, `201A` | 🧪 | GloriousBatteryMonitor-Go, Wireless-Device-Battery-Monitor (apenas fatos) |
 | **WLmouse** | Beast X, Beast X Max, Beast X Mini Pro | `36A7:A887`, `A880`, `A881`, `A868` | 🧪 | mouse-battery-tray via HaloBattery |
@@ -172,6 +178,13 @@ O Cheddar mostra teclados junto com os mouses (desde a 1.4.0), com ícone de tec
 - **Keychron 2.4 GHz** (receptor Link `3434:D031`): reconhecido, mas a bateria usa um protocolo próprio da Keychron e ainda não é suportada. Se você tem um, compartilhe `Cheddar --list --verbose` no [#2](https://github.com/Wachitugo/cheddar/issues/2).
 
 Cada dispositivo pode ter seu próprio limite de bateria baixa (*Configurar… → Bateria* no macOS, *Configuração de dispositivos → Aviso de bateria baixa por dispositivo* no Windows). O Cheddar nunca altera as configurações de um teclado.
+
+### Headsets
+
+O Cheddar mostra headsets sem fio junto com os mouses e teclados (por enquanto só no macOS), com ícone de headset e um grupo **Headsets** em **Dispositivos**. Como os teclados, são **somente leitura**: o Cheddar só consulta a bateria e o estado de carga e nunca altera as configurações deles, por isso **Configurar…** só tem a aba **Bateria** (com limite próprio de bateria baixa).
+
+- **HyperX Cloud II, Cloud Alpha e Cloud III S Wireless** (🧪): o headset informa a porcentagem e se está carregando.
+- **HyperX Cloud Flight Wireless**: o headset informa a **tensão** da bateria, que o Cheddar converte em porcentagem. Ele não informa se está carregando, então o Cheddar detecta isso pela tensão, 5–10 s depois de você conectar o cabo. Durante a carga, a tensão é a do carregador e não indica o nível, então é mostrado o **último nível lido antes da carga** (ou `--` se ainda não houver nenhum).
 
 ### Ajude a verificar seu mouse
 
@@ -548,6 +561,9 @@ O Cheddar **reimplementa** protocolos que outros projetos documentaram publicame
 | [sizzlins/vxe-mouse-battery](https://github.com/sizzlins/vxe-mouse-battery) | MIT | Pacote Compx de 16 bytes (report `0x08`) e seu checksum, verificado no VXE R1 PRO |
 | [Ryu-CZ/hid-glorious-battery](https://github.com/Ryu-CZ/hid-glorious-battery) e [korkje/mxw](https://github.com/korkje/mxw) | GPL-2.0 / — | Consulta `00 00 02 02 00 83` da Glorious (Sinowealth) |
 | [ayasaki-exs/darmoshark-battery](https://github.com/ayasaki-exs/darmoshark-battery) | GPL-2.0 | Consulta de energia e formatos de resposta da Darmoshark (Nordic) |
+| [LennardKittner/HyperHeadset](https://github.com/LennardKittner/HyperHeadset) | MIT | Consultas de bateria e de carga dos headsets HyperX Cloud Flight, Cloud II, Cloud Alpha e Cloud III S Wireless, e a tabela de tensões do Cloud Flight |
+| [kondinskis/hyperx-cloud-flight](https://github.com/kondinskis/hyperx-cloud-flight) e [srn/hyperx-cloud-flight-wireless](https://github.com/srn/hyperx-cloud-flight-wireless) | MIT | Report de bateria do HyperX Cloud Flight Wireless (`21 FF 05`, milivolts) |
+| [Sapd/HeadsetControl](https://github.com/Sapd/HeadsetControl) | GPL-3.0 (apenas fatos) | Conferência dos protocolos dos headsets HyperX |
 
 > [!IMPORTANT]
 > Este projeto **não é afiliado nem endossado** pela AJAZZ, Attack Shark, Logitech, Razer, SteelSeries, HyperX, Glorious, Pulsar, LAMZU, VXE, ATK, VGN, Zaopin, Teevolution, Ninjutso, Darmoshark, WLmouse, G-Wolves, Endgame Gear, DAREU, Fantech, Redragon, VAXEE, BenQ ZOWIE, Finalmouse, Keychron, Corsair, MCHOSE, Rapoo ou Apple. As marcas mencionadas pertencem aos seus respectivos donos.
