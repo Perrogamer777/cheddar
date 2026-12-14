@@ -326,7 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private func splashStatus() -> SplashStatus {
         guard let primary = manager.primaryMouse(preferredID: settings.primaryMouseID) else { return .none }
         guard let percent = manager.states[primary.id]?.percent else { return .searching }
-        return .reading(name: SplashStatus.shortName(primary.name, brand: primary.brand), percent: percent)
+        return .reading(name: SplashStatus.shortName(primary.name, brand: primary.brand), percent: percent, kind: primary.kind)
     }
 
     /// After the splash: highlight the menu bar item twice so the user sees where Cheddar lives.

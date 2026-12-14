@@ -52,5 +52,11 @@ extension DriverTests {
         check(SplashStatus.shortName("Logitech G305", brand: "Logitech") == "G305", "Logitech G305 → G305")
         check(SplashStatus.shortName("Attack Shark", brand: "Attack Shark") == "Attack Shark", "solo la marca se conserva")
         check(SplashStatus.shortName("Model O Wireless", brand: "Glorious") == "Model O Wireless", "sin prefijo de marca")
+
+        print("Animación de inicio: tipo de dispositivo")
+        check(SplashStatus.reading(name: "G305", percent: 80) == .reading(name: "G305", percent: 80, kind: .mouse),
+              "sin tipo → mouse")
+        check(SplashStatus.reading(name: "Cloud Flight", percent: 80, kind: .headset) != .reading(name: "Cloud Flight", percent: 80),
+              "headset ≠ mouse (el ícono sigue el tipo)")
     }
 }

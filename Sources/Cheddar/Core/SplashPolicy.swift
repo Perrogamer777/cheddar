@@ -120,8 +120,8 @@ enum SplashStatus: Equatable {
     case none
     /// A supported mouse is connected but hasn't answered yet.
     case searching
-    /// First reading of the primary mouse.
-    case reading(name: String, percent: Int)
+    /// First reading of the primary device (`kind` picks the pill's icon).
+    case reading(name: String, percent: Int, kind: DeviceKind = .mouse)
 
     /// Short model name for the splash ("AJAZZ AJ159 Pro" → "AJ159 Pro"). `brand` may list several
     /// brands that share a receiver ("AJAZZ / Attack Shark").

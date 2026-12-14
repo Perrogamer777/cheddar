@@ -70,12 +70,12 @@ struct SplashView: View {
                     .foregroundStyle(.white.opacity(0.55))
             }
             .opacity(visible)
-        case .reading(let name, let percent):
+        case .reading(let name, let percent, let kind):
             let start = max(readingTime ?? 0, 0.6)
             let count = reduced ? 1 : SplashMath.progress(t, start: start, duration: 0.45)
             HStack(spacing: 6) {
-                Image(systemName: "computermouse.fill")
-                    .font(.system(size: 11))
+                Image(systemName: kind.symbol)
+                    .font(.system(size: kind == .keyboard ? 9.5 : 11))
                     .foregroundStyle(Cheese.top)
                 Text(verbatim: "\(name) · \(SplashMath.countUp(percent, progress: count))%")
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
