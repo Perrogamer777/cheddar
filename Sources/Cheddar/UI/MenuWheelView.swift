@@ -98,7 +98,9 @@ struct MenuHeroView: View {
                         size: 88, detailed: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(label).font(.system(size: 11)).foregroundStyle(.secondary)
-                Text(model.name).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                // Never cut: a long name wraps onto as many lines as it needs and the item grows.
+                Text(model.name).font(.system(size: 14, weight: .medium))
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                 Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, index: index, reduced: still))%" } ?? "--")
                     .font(.system(size: 28, weight: .medium).monospacedDigit())
                     .foregroundStyle(model.warning(settings) ?? .primary)
@@ -121,7 +123,8 @@ struct MenuHeroView: View {
                 .foregroundStyle(.secondary)
                 .help(statusText)
             }
-            Spacer(minLength: 0)
+            // The column reaches the padding (a trailing Spacer would also take 14 pt of spacing).
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -161,10 +164,14 @@ struct MenuDeviceRow: View {
     var onConfigure: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 0) {
+        // A wrapped name keeps the wheel, the bolt and the percentage on its first line.
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
             CheeseWheel(fraction: model.state.percent.map { MenuCardMotion.barFraction($0, t: t ?? 0, index: index, reduced: still) },
                         size: 16)
-            Text(model.name).font(.system(size: 13)).lineLimit(1).padding(.leading, 8)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.firstLineMiddle }
+            // Never cut: a long name wraps onto as many lines as it needs and the row grows.
+            Text(model.name).font(.system(size: 13))
+                .lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding(.leading, 8)
             Spacer(minLength: 8)
             if model.isCharging {
                 Image(systemName: "bolt").font(.system(size: 11)).foregroundStyle(.green)
@@ -177,13 +184,22 @@ struct MenuDeviceRow: View {
                 .frame(minWidth: 32, alignment: .trailing)
         }
         .padding(.horizontal, 14)
-        .frame(width: 330, height: 28)
+        .padding(.vertical, 5)
+        .frame(width: 330)
+        .frame(minHeight: 28)
         .help(status ?? model.statusText(now: now))
         .modifier(MenuDeviceButton(label: "\(model.name), \(model.accessibilityLevel)", action: onConfigure))
         .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
     }
 
     private var still: Bool { t == nil || reduceMotion }
+
+    /// How far above the baseline the middle of the name's first line sits: the wheel centers on
+    /// it, as it did on a one-line row.
+    private static let firstLineMiddle: CGFloat = {
+        let font = NSFont.systemFont(ofSize: 13)
+        return (font.ascender + font.descender) / 2
+    }()
 }
 
 /// "By level", above the rows, aligned with their names.
