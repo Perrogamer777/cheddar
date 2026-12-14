@@ -60,6 +60,12 @@ extension DriverTests {
         check(DeviceKind.infer(product: "MX Keys", pairs: gaming) == .keyboard, "el nombre manda: MX Keys → teclado")
         check(DeviceKind.infer(product: "Magic Mouse", pairs: kb) == .mouse, "el nombre manda: Magic Mouse → mouse")
         check(DeviceKind.infer(product: "Receiver", pairs: [HIDUsagePair(page: 0xFF00, usage: 1)]) == nil, "solo vendor → sin tipo")
+        let consumer = [HIDUsagePair(page: 0x0C, usage: 1), HIDUsagePair(page: 0xFF00, usage: 1)]
+        check(DeviceKind.infer(product: "HyperX Cloud Flight Wireless Headset", pairs: consumer) == .headset, "…Wireless Headset → audífonos")
+        check(DeviceKind.infer(product: "Gaming Headphones", pairs: kb) == .headset, "el nombre manda: Headphones → audífonos aunque declare teclado")
+        check(DeviceKind.infer(product: "HyperX Cloud Flight", pairs: consumer) == nil, "Cloud sin «Headset» → sin tipo (lo dice el driver)")
+        check([DeviceKind.other, .headset, .mouse, .keyboard].sorted() == [.mouse, .keyboard, .headset, .other],
+              "orden de los grupos: mouses, teclados, audífonos, otros")
 
         print("Keychron Link (3434:D031): reconocido, sin batería todavía")
         let link = HIDDeviceInfo(vendorID: 0x3434, productID: 0xD031, usagePage: 0x01, usage: 0x06,

@@ -65,7 +65,11 @@ enum StatusIcon {
     }
 
     static func symbol(kind: DeviceKind = .mouse, color: NSColor? = nil) -> NSImage? {
-        let description = kind == .keyboard ? L("Keyboard battery") : L("Mouse battery")
+        let description = switch kind {
+        case .keyboard: L("Keyboard battery")
+        case .headset: L("Headset battery")
+        case .mouse, .other: L("Mouse battery")
+        }
         let image = NSImage(systemSymbolName: kind.symbol, accessibilityDescription: description)
         guard let color else { return image }
         return image?.withSymbolConfiguration(.init(paletteColors: [color]))
@@ -73,7 +77,13 @@ enum StatusIcon {
 
     static func image(style: IconStyle, kind: DeviceKind = .mouse, percent: Int?, color: NSColor?) -> NSImage? {
         switch style {
-        case .mouseLevel: return kind == .keyboard ? keyboard(percent: percent, color: color) : mouse(percent: percent, color: color)
+        case .mouseLevel:
+            switch kind {
+            case .keyboard: return keyboard(percent: percent, color: color)
+            // No level drawing for headsets yet: their SF Symbol, like the System symbol style.
+            case .headset: return symbol(kind: kind, color: color)
+            case .mouse, .other: return mouse(percent: percent, color: color)
+            }
         case .systemSymbol: return symbol(kind: kind, color: color)
         case .textOnly: return nil
         }

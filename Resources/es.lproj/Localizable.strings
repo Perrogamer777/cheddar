@@ -266,3 +266,9 @@
 "Other device" = "Otro dispositivo";
 "Other devices" = "Otros dispositivos";
 "Used for the low battery notice, the red and orange colors and the Dock badge." = "Se usa para el aviso de batería baja, los colores rojo y naranja y el globito del Dock.";
+
+/* Headsets */
+"Cheddar only reads the battery of headsets. It never changes their settings." = "Cheddar solo lee la batería de los audífonos. Nunca cambia su configuración.";
+"Headset" = "Audífonos";
+"Headset battery" = "Batería de los audífonos";
+"Headsets" = "Audífonos";

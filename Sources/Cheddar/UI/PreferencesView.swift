@@ -183,7 +183,7 @@ private struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "computermouse.fill").foregroundStyle(.secondary)
+            Image(systemName: mouse.kind.symbol).foregroundStyle(.secondary).frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(mouse.displayName(state)).font(.system(size: 13, weight: .medium))
                 Text("\(mouse.brand) · \(mouse.info.vidPid) · \(mouse.driver.displayName)")

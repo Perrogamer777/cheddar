@@ -266,3 +266,9 @@
 "Other device" = "其他设备";
 "Other devices" = "其他设备";
 "Used for the low battery notice, the red and orange colors and the Dock badge." = "用于低电量通知、红色和橙色提示以及程序坞上的标记。";
+
+/* Headsets */
+"Cheddar only reads the battery of headsets. It never changes their settings." = "Cheddar 只读取耳机的电量，绝不会更改其设置。";
+"Headset" = "耳机";
+"Headset battery" = "耳机电量";
+"Headsets" = "耳机";

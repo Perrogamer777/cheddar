@@ -186,7 +186,8 @@ struct BatteryAlertView: View {
             }
             if kind != .mouse {
                 Section {
-                    Text(L("Cheddar only reads the battery of keyboards. It never changes their settings."))
+                    Text(kind == .headset ? L("Cheddar only reads the battery of headsets. It never changes their settings.")
+                                          : L("Cheddar only reads the battery of keyboards. It never changes their settings."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }

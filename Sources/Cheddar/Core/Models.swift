@@ -15,13 +15,14 @@ enum DriverStatus: String {
 
 /// Qué tipo de dispositivo es (para el ícono, los textos y la agrupación en Dispositivos).
 enum DeviceKind: String, CaseIterable, Comparable {
-    case mouse, keyboard, other
+    case mouse, keyboard, headset, other
 
     /// SF Symbol del tipo.
     var symbol: String {
         switch self {
         case .mouse: return "computermouse.fill"
         case .keyboard: return "keyboard.fill"
+        case .headset: return "headphones"
         case .other: return "dot.radiowaves.left.and.right"
         }
     }
@@ -30,6 +31,7 @@ enum DeviceKind: String, CaseIterable, Comparable {
         switch self {
         case .mouse: return "computermouse"
         case .keyboard: return "keyboard"
+        case .headset: return "headphones"
         case .other: return "dot.radiowaves.left.and.right"
         }
     }
@@ -37,6 +39,7 @@ enum DeviceKind: String, CaseIterable, Comparable {
         switch self {
         case .mouse: return L("Mouse")
         case .keyboard: return L("Keyboard")
+        case .headset: return L("Headset")
         case .other: return L("Other device")
         }
     }
@@ -45,6 +48,7 @@ enum DeviceKind: String, CaseIterable, Comparable {
         switch self {
         case .mouse: return L("Mice")
         case .keyboard: return L("Keyboards")
+        case .headset: return L("Headsets")
         case .other: return L("Other devices")
         }
     }
@@ -60,12 +64,16 @@ enum DeviceKind: String, CaseIterable, Comparable {
     /// Un receptor de mouse gaming suele declarar también una colección de teclado (macros), y un
     /// receptor combinado de teclado puede declarar un mouse: el nombre manda si lo dice claro
     /// ("Keyboard", "Keys", "Mouse"); si no, mouse antes que teclado.
+    /// Headsets are only recognized by name ("Headset", "Headphones"…): their HID collections
+    /// (consumer control, telephony) don't tell them apart, so drivers set the kind explicitly.
     static func infer(product: String, pairs: [HIDUsagePair]) -> DeviceKind? {
         let name = product.lowercased()
         let keyboardWords = ["keyboard", "keeb", "keys", "teclado"]
         let mouseWords = ["mouse", "mice", "trackball", "rat\u{f3}n", "raton"]
+        let headsetWords = ["headset", "headphone", "auricular", "aud\u{ed}fono", "audifono"]
         if keyboardWords.contains(where: name.contains) && !mouseWords.contains(where: name.contains) { return .keyboard }
         if mouseWords.contains(where: name.contains) { return .mouse }
+        if headsetWords.contains(where: name.contains) { return .headset }
         if pairs.contains(HIDUsagePair(page: 0x01, usage: 0x02)) { return .mouse }
         if pairs.contains(HIDUsagePair(page: 0x01, usage: 0x06)) { return .keyboard }
         return nil

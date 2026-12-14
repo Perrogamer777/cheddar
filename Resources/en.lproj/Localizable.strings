@@ -266,3 +266,9 @@
 "Other device" = "Other device";
 "Other devices" = "Other devices";
 "Used for the low battery notice, the red and orange colors and the Dock badge." = "Used for the low battery notice, the red and orange colors and the Dock badge.";
+
+/* Headsets */
+"Cheddar only reads the battery of headsets. It never changes their settings." = "Cheddar only reads the battery of headsets. It never changes their settings.";
+"Headset" = "Headset";
+"Headset battery" = "Headset battery";
+"Headsets" = "Headsets";
