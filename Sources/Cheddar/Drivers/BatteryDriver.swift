@@ -56,6 +56,8 @@ enum DriverRegistry {
         RazerDriver(),
         SteelSeriesDriver(),
         HyperXDriver(),
+        HyperXHeadsetDriver.verified,
+        HyperXHeadsetDriver.others,
         SinowealthDriver.glorious,
         SinowealthDriver.lamzuMayaX,
         SinowealthDriver.wlmouse,
