@@ -1,5 +1,5 @@
 // Pruebas de la ventana principal: ícono en el Dock, apertura al iniciar, badge y secciones.
-import Foundation
+import AppKit
 
 extension DriverTests {
     static func mainWindowTests() {
@@ -39,26 +39,64 @@ extension DriverTests {
         check(badge(9, enabled: false) == nil, "opción desactivada → sin badge")
         check(badge(9, inDock: false) == nil, "fuera del Dock → sin badge")
 
-        print("Barra de menú: cargando y headsets")
-        let mouseIcon = StatusIcon.mouse(percent: 60)
-        let charging = StatusIcon.withChargingBolt(mouseIcon)
-        check(charging.size.width > mouseIcon.size.width && charging.isTemplate, "cargando: rayo junto al ícono (sigue siendo template)")
+        print("Barra de menú: rueda de queso")
+        /// The image drawn at 1x (pixel rows from the top).
+        func bitmap(_ image: NSImage) -> NSBitmapImageRep {
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(image.size.width.rounded(.up)),
+                                       pixelsHigh: Int(image.size.height.rounded(.up)), bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            image.draw(in: NSRect(origin: .zero, size: image.size))
+            NSGraphicsContext.restoreGraphicsState()
+            return rep
+        }
+        let wheel = StatusIcon.wheel(percent: 24, kind: .mouse, color: nil)
+        check(wheel.size == NSSize(width: 16, height: 16) && !wheel.isTemplate, "rueda de 16 × 16 pt, a color (no template)")
+        check(DeviceKind.allCases.allSatisfy { StatusIcon.image(style: .wheel, kind: $0, percent: 50, color: nil)?.size == wheel.size },
+              "la rueda para todos los tipos de dispositivo")
+        check(wheel.accessibilityDescription == L("Mouse battery")
+              && StatusIcon.wheel(percent: 50, kind: .keyboard).accessibilityDescription == L("Keyboard battery")
+              && StatusIcon.wheel(percent: nil, kind: .headset).accessibilityDescription == L("Headset battery"),
+              "VoiceOver: batería según el tipo")
+        // Pixels 45° to each side of 12 o'clock, inside the paste.
+        let pixels = bitmap(wheel)
+        let right = pixels.colorAt(x: 10, y: 5), left = pixels.colorAt(x: 5, y: 5)
+        check(right.map { $0.alphaComponent > 0.9 && $0.redComponent > 0.9 && $0.blueComponent < 0.3 } == true
+              && left.map { $0.alphaComponent < 0.1 } == true, "24 %: la cuña parte de las 12 en sentido horario")
+        check(bitmap(StatusIcon.wheel(percent: nil)).colorAt(x: 10, y: 5).map { $0.alphaComponent < 0.1 } == true,
+              "sin lectura: solo el contorno")
+        check(bitmap(StatusIcon.wheel(percent: 24, color: .systemRed)).colorAt(x: 10, y: 5)
+              .map { $0.redComponent > 0.8 && $0.greenComponent < 0.4 } == true, "nivel crítico: la cuña en rojo")
+        check(IconStyle(rawValue: "mouseLevel") == .wheel, "el estilo guardado del ícono anterior carga como rueda")
+
+        print("Barra de menú: cargando")
+        let charging = StatusIcon.withChargingBolt(wheel)
+        check(charging.size.width > wheel.size.width && !charging.isTemplate, "cargando: rayo junto a la rueda")
         check(charging.accessibilityDescription == L("Mouse battery") + ", " + L("charging"), "VoiceOver: \"…, cargando\"")
+        let boltRep = bitmap(charging)
+        let bolt = (Int(wheel.size.width) + 1 ..< boltRep.pixelsWide).flatMap { x in
+            (0 ..< boltRep.pixelsHigh).compactMap { boltRep.colorAt(x: x, y: $0) }
+        }.filter { $0.alphaComponent > 0.8 }
+        check(!bolt.isEmpty && bolt.allSatisfy { $0.greenComponent > $0.redComponent + 0.2 }, "junto a la rueda el rayo es verde")
+        if let symbol = StatusIcon.symbol(kind: .headset) {
+            check(StatusIcon.withChargingBolt(symbol).isTemplate, "Símbolo del sistema: el rayo sigue siendo template")
+        }
         let textOnly = StatusIcon.withChargingBolt(nil)
-        check(textOnly.size.width > 0 && textOnly.accessibilityDescription == L("charging"), "Solo texto: el rayo solo, antes del %")
+        check(textOnly.size.width > 0 && textOnly.isTemplate && textOnly.accessibilityDescription == L("charging"),
+              "Solo texto: el rayo solo, antes del %")
         let fresh = MouseState(percent: 62, charging: true, updated: Date())
         var asleep = fresh; asleep.stale = true
         check(fresh.isChargingNow && !asleep.isChargingNow, "rayo solo con lectura fresca (apagado cargando → sin rayo)")
         let cards = [fresh, asleep].map { MouseCardModel(name: "", brand: "", experimental: false, state: $0) }
         check(cards.map(\.isCharging) == [fresh, asleep].map(\.isChargingNow), "barra de menú y tarjeta: misma regla")
-        check(StatusIcon.showsPercentage(style: .mouseLevel, kind: .headset, setting: false, hasReading: true),
-              "headset con Dispositivo con nivel: muestra el % (su ícono no dibuja nivel)")
-        check(!StatusIcon.showsPercentage(style: .mouseLevel, kind: .mouse, setting: false, hasReading: true),
-              "mouse con Dispositivo con nivel: sin % si está desactivado")
-        check(!StatusIcon.showsPercentage(style: .systemSymbol, kind: .headset, setting: false, hasReading: true),
+        check(!StatusIcon.showsPercentage(style: .wheel, setting: false, hasReading: true),
+              "Rueda de queso: sin % si está desactivado (también headsets: la rueda dibuja el nivel)")
+        check(!StatusIcon.showsPercentage(style: .systemSymbol, setting: false, hasReading: true),
               "Símbolo del sistema: respeta la opción")
-        check(StatusIcon.showsPercentage(style: .textOnly, kind: .mouse, setting: false, hasReading: true)
-              && StatusIcon.showsPercentage(style: .mouseLevel, kind: .mouse, setting: false, hasReading: false),
+        check(StatusIcon.showsPercentage(style: .wheel, setting: true, hasReading: true), "con la opción: muestra el %")
+        check(StatusIcon.showsPercentage(style: .textOnly, setting: false, hasReading: true)
+              && StatusIcon.showsPercentage(style: .wheel, setting: false, hasReading: false),
               "Solo texto o sin lectura: siempre texto")
 
         print("Secciones de la ventana")

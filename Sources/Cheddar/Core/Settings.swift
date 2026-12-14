@@ -2,11 +2,14 @@ import Foundation
 
 /// Estilo del ítem en la barra de menú.
 enum IconStyle: String, CaseIterable, Identifiable {
-    case mouseLevel, systemSymbol, textOnly
+    /// The cheese wheel cut down to the level, for every kind ("mouseLevel": the stored value of the
+    /// former device-shaped icon, so existing settings still load).
+    case wheel = "mouseLevel"
+    case systemSymbol, textOnly
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .mouseLevel: return L("Device with level")
+        case .wheel: return L("Cheese wheel")
         case .systemSymbol: return L("System symbol")
         case .textOnly: return L("Text only")
         }
@@ -99,7 +102,7 @@ final class Settings: ObservableObject {
         defaults.register(defaults: [
             Keys.refreshInterval: 60,
             Keys.showPercentage: true,
-            Keys.iconStyle: IconStyle.mouseLevel.rawValue,
+            Keys.iconStyle: IconStyle.wheel.rawValue,
             Keys.lowThreshold: 15,
             Keys.notifyLowBattery: false,
             Keys.enableExperimental: true,
@@ -112,7 +115,7 @@ final class Settings: ObservableObject {
         ])
         refreshInterval = defaults.integer(forKey: Keys.refreshInterval)
         showPercentage = defaults.bool(forKey: Keys.showPercentage)
-        iconStyle = IconStyle(rawValue: defaults.string(forKey: Keys.iconStyle) ?? "") ?? .mouseLevel
+        iconStyle = IconStyle(rawValue: defaults.string(forKey: Keys.iconStyle) ?? "") ?? .wheel
         lowThreshold = defaults.integer(forKey: Keys.lowThreshold)
         lowThresholdOverrides = (defaults.dictionary(forKey: Keys.lowThresholdOverrides) as? [String: Int]) ?? [:]
         notifyLowBattery = defaults.bool(forKey: Keys.notifyLowBattery)

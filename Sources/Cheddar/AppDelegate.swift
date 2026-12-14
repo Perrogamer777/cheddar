@@ -294,8 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         button.image = state.isChargingNow ? StatusIcon.withChargingBolt(icon, color: color) : icon
         button.imagePosition = .imageLeading
 
-        let showText = StatusIcon.showsPercentage(style: settings.iconStyle, kind: kind,
-                                                  setting: settings.showPercentage, hasReading: percent != nil)
+        let showText = StatusIcon.showsPercentage(style: settings.iconStyle, setting: settings.showPercentage,
+                                                  hasReading: percent != nil)
         var text = showText ? (percent.map { "\($0)%" } ?? "--") : ""
         if showText && button.image != nil { text = " " + text }
         var attributes: [NSAttributedString.Key: Any] = [
