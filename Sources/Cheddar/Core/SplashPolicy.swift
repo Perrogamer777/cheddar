@@ -168,16 +168,6 @@ enum MenuCardMotion {
         reduced ? 1 : 0.5 + 0.5 * cos(2 * .pi * t / 1.6)
     }
 
-    /// Shine running along the charging bar of `MenuCardView` (the README previews) after the
-    /// fill-up: its position (0…1 across the filled part) during a 1.1 s pass every 2.4 s, `nil`
-    /// between passes and with Reduce motion.
-    static func shine(_ t: Double, index: Int = 0, reduced: Bool) -> Double? {
-        guard !reduced, t >= end(index) else { return nil }
-        let cycle = (t - end(index)).truncatingRemainder(dividingBy: 2.4)
-        guard cycle < 1.1 else { return nil }
-        return SplashMath.cubicBezier(cycle / 1.1, 0.4, 0, 0.6, 1)
-    }
-
     /// Whether the card still needs frames: during its entrance and fill-up and, while charging, as
     /// long as the menu stays open.
     /// - Parameter elapsed: seconds since the menu opened, `nil` while it's closed.

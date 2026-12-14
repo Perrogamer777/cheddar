@@ -19,6 +19,8 @@ enum RenderPreviews {
             .init(name: "Logitech G305", brand: "Logitech", experimental: true,
                   state: state(9, ago: 60 * 6)),
             .init(name: "Keychron K2", brand: "Keychron", experimental: false, state: state(64, ago: 90), kind: .keyboard),
+            .init(name: "HyperX Cloud Flight", brand: "HyperX", experimental: false,
+                  state: state(47, ago: 30, charging: true), kind: .headset),
         ]
 
         let menu = MenuMock(cards: cards, settings: settings, now: now)
@@ -51,7 +53,8 @@ enum RenderPreviews {
     }
 }
 
-/// Imita el menú desplegable de macOS en modo oscuro.
+/// Imita el menú desplegable de macOS en modo oscuro, con el orden de la app (`MenuOrder`): arriba el
+/// dispositivo que conviene cargar primero y debajo los demás por nivel.
 struct MenuMock: View {
     let cards: [MouseCardModel]
     let settings: Settings
@@ -59,17 +62,24 @@ struct MenuMock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
-                MenuCardView(model: card, settings: settings, now: now, onConfigure: {})
+            if let order {
+                MenuHeroView(model: card(order.hero), settings: settings, now: now, ranked: !order.rows.isEmpty)
+                if !order.rows.isEmpty {
+                    divider
+                    MenuSectionHeader(title: L("By level"))
+                    ForEach(order.rows, id: \.self) { id in
+                        MenuDeviceRow(model: card(id), settings: settings, now: now)
+                    }
+                }
             }
             divider
-            row("macwindow", L("Open Cheddar"), "⌘O")
-            row("arrow.clockwise", L("Refresh now"), "⌘R")
-            row("ruler", L("Measure DPI…"), "⌘D")
-            row("gearshape", L("Preferences…"), "⌘,")
-            row("arrow.down.circle", L("Check for Updates…"), "")
+            row(L("Open Cheddar"), "⌘O")
+            row(L("Refresh now"), "⌘R")
+            row(L("Measure DPI…"), "⌘D")
+            row(L("Preferences…"), "⌘,")
+            row(L("Check for Updates…"), "")
             divider
-            row("xmark.square", L("Quit Cheddar"), "⌥⌘Q")
+            row(L("Quit Cheddar"), "⌥⌘Q")
         }
         .padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(white: 0.17)))
@@ -80,13 +90,21 @@ struct MenuMock: View {
         .foregroundStyle(.white)
     }
 
+    /// The cards' positions as ids.
+    private var order: (hero: String, rows: [String])? {
+        MenuOrder.arrange(cards.enumerated().map { (id: String($0.offset), percent: $0.element.state.percent,
+                                                    charging: $0.element.isCharging) })
+    }
+
+    private func card(_ id: String) -> MouseCardModel { cards[Int(id)!] }
+
     private var divider: some View {
         Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.horizontal, 14).padding(.vertical, 5)
     }
 
-    private func row(_ symbol: String, _ title: String, _ shortcut: String) -> some View {
+    /// The actions, without icons, like the app's.
+    private func row(_ title: String, _ shortcut: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).frame(width: 16)
             Text(title)
             Spacer()
             Text(shortcut).foregroundStyle(.secondary)
@@ -96,15 +114,16 @@ struct MenuMock: View {
     }
 }
 
-/// Imita la barra de menú con el ítem de Cheddar y los tres estilos.
+/// Imita la barra de menú con el ítem de Cheddar: la rueda de queso (normal, baja, crítica y
+/// cargando) y el símbolo del sistema.
 struct StatusBarMock: View {
     var body: some View {
         HStack(spacing: 28) {
-            item(StatusIcon.mouse(percent: 82), "82%", .white)
-            item(StatusIcon.mouse(percent: 24), "24%", .white)
-            item(StatusIcon.mouse(percent: 9, color: .systemRed), "9%", .red)
+            item(StatusIcon.wheel(percent: 82), "82%", .white)
+            item(StatusIcon.wheel(percent: 24), "24%", .white)
+            item(StatusIcon.wheel(percent: 9, color: .systemRed), "9%", .red)
+            item(StatusIcon.withChargingBolt(StatusIcon.wheel(percent: 47, kind: .headset)), "47%", .white)
             item(StatusIcon.symbol(), "82%", .white)
-            item(StatusIcon.keyboard(percent: 64), "64%", .white)
         }
         .padding(.horizontal, 22).padding(.vertical, 7)
         .background(Color(white: 0.12))
@@ -118,7 +137,7 @@ struct StatusBarMock: View {
             if let image {
                 Image(nsImage: image).renderingMode(image.isTemplate ? .template : .original)
             }
-            Text(text).font(.system(size: 13, weight: .medium).monospacedDigit())
+            Text(text).font(.system(size: 13, weight: .medium).monospacedDigit()).fixedSize()
         }
         .foregroundStyle(color)
     }

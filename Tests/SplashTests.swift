@@ -90,11 +90,6 @@ extension DriverTests {
         check(MenuCardMotion.boltPulse(0, reduced: false) == 1 && MenuCardMotion.boltPulse(0.8, reduced: false) < 0.01,
               "el rayo respira (1 → 0 en 0,8 s)")
         check(MenuCardMotion.boltPulse(0.8, reduced: true) == 1, "Reducir movimiento → rayo fijo")
-        check(MenuCardMotion.shine(done - 0.1, reduced: false) == nil, "sin brillo mientras se llena")
-        check(MenuCardMotion.shine(done, reduced: false) == 0 && MenuCardMotion.shine(done + 2, reduced: false) == nil,
-              "el brillo recorre la barra y descansa")
-        check(MenuCardMotion.shine(done, index: 1, reduced: false) == nil, "el brillo espera a que su tarjeta se llene")
-        check(MenuCardMotion.shine(done + 0.5, reduced: true) == nil, "Reducir movimiento → sin brillo")
         let now = Date()
         func card(_ percent: Int? = 62, charging: Bool?, stale: Bool = false) -> MouseCardModel {
             MouseCardModel(name: "Cloud Flight", brand: "HyperX", experimental: false,

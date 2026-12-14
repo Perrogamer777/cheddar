@@ -12,8 +12,8 @@ struct MouseCardModel {
     /// Umbral de batería baja de este dispositivo (`nil` = el general).
     var threshold: Int? = nil
 
-    /// Charging per a fresh reading, also without a level ("--"): "Charging" label, bolts and the
-    /// bar's shine. Same rule as the menu bar's bolt (`MouseState.isChargingNow`).
+    /// Charging per a fresh reading, also without a level ("--"): "Charging" label and bolts. Same
+    /// rule as the menu bar's bolt (`MouseState.isChargingNow`).
     var isCharging: Bool { state.isChargingNow }
 
     /// What VoiceOver reads for the level: the real percentage (not the one counting up) and
@@ -22,102 +22,6 @@ struct MouseCardModel {
         [state.percent.map { "\($0)%" } ?? L("no reading"), isCharging ? L("charging") : nil]
             .compactMap { $0 }.joined(separator: ", ")
     }
-}
-
-/// The menu's former device card (name, brand, percentage, bar and status). The menu now shows
-/// `MenuHeroView` and `MenuDeviceRow`; this one is still drawn by `scripts/previews` for the README.
-struct MenuCardView: View {
-    let model: MouseCardModel
-    @ObservedObject var settings: Settings
-    var now: Date = Date()
-    /// Status line, computed once outside the animation timeline (`nil` = from `now`).
-    var status: String? = nil
-    /// Seconds since the menu opened (the card enters and its level fills up, see `MenuCardMotion`);
-    /// `nil` = still.
-    var t: Double? = nil
-    /// Reduce motion: final values right away.
-    var reduceMotion = false
-    /// Position in the menu: the cards enter one after another.
-    var index = 0
-    /// Si no es nil se muestra el botón "Configurar…".
-    var onConfigure: (() -> Void)?
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.quaternary)
-                Image(systemName: model.kind.symbol).font(.system(size: model.kind == .keyboard ? 16 : 19)).foregroundStyle(tint)
-                if model.isCharging {
-                    Image(systemName: "bolt.fill").font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.yellow).offset(x: 12, y: 12)
-                }
-            }
-            .frame(width: 40, height: 40)
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(model.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    if model.experimental {
-                        Text(L("Experimental"))
-                            .font(.system(size: 9, weight: .semibold))
-                            .padding(.horizontal, 5).padding(.vertical, 1.5)
-                            .background(Capsule().fill(Color.purple.opacity(0.22)))
-                            .foregroundStyle(.purple)
-                    }
-                    Spacer(minLength: 4)
-                    Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, index: index, reduced: still))%" } ?? "--")
-                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                        .accessibilityLabel(model.accessibilityLevel)
-                }
-                GeometryReader { geo in
-                    let fill = geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, index: index, reduced: still)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.quaternary)
-                        Capsule().fill(tint)
-                            .frame(width: fill)
-                            .overlay(alignment: .leading) {
-                                if model.isCharging, let x = MenuCardMotion.shine(t ?? 0, index: index, reduced: still) {
-                                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)],
-                                                   startPoint: .leading, endPoint: .trailing)
-                                        .frame(width: 30)
-                                        .offset(x: -30 + (fill + 30) * x)
-                                }
-                            }
-                            .clipShape(Capsule())
-                    }
-                }
-                .frame(height: 5)
-                HStack {
-                    if model.isCharging {
-                        ChargingStatusLine(brand: model.brand, t: t, still: still).help(statusText)
-                    } else {
-                        Text(statusText).font(.system(size: 11)).foregroundStyle(.secondary)
-                            .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.tail)
-                            .help(statusText)
-                    }
-                    Spacer(minLength: 4)
-                    if let onConfigure {
-                        Text(L("Configure…"))
-                            .font(.system(size: 11, weight: .medium))
-                            .fixedSize()
-                            .layoutPriority(1)
-                            .foregroundStyle(Color.accentColor)
-                            .contentShape(Rectangle())
-                            .onTapGesture(perform: onConfigure)
-                            .accessibilityAddTraits(.isButton)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .frame(width: 330)
-        .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
-    }
-
-    private var tint: Color { model.tint(settings) }
-    private var statusText: String { status ?? model.statusText(now: now) }
-    private var still: Bool { t == nil || reduceMotion }
 }
 
 /// "HyperX · ⚡ Charging" in green; the bolt breathes while the menu is open.
@@ -207,7 +111,7 @@ final class MenuClock: ObservableObject {
 ///
 /// `TimelineView(.animation)` keeps ticking while the menu tracks events (unlike a default-mode
 /// `Timer`). The timeline pauses once item `index` has entered and filled up (while `charging` it
-/// keeps going at 30 fps for the bolt and the shine) and while the menu is closed.
+/// keeps going at 30 fps for the bolt) and while the menu is closed.
 struct MenuTimeline<Content: View>: View {
     @ObservedObject var clock: MenuClock
     var index = 0

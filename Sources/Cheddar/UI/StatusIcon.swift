@@ -46,69 +46,6 @@ enum StatusIcon {
         return path
     }
 
-    /// The former device-shaped icon (a mouse filling up). The menu bar shows `wheel` now; this one
-    /// and `keyboard` are still drawn by `scripts/previews` for the README.
-    static func mouse(percent: Int?, color: NSColor? = nil) -> NSImage {
-        let image = NSImage(size: NSSize(width: 12, height: 18), flipped: false) { _ in
-            let ink = color ?? .black
-            let body = NSRect(x: 0.75, y: 0.75, width: 10.5, height: 16.5)
-            let outline = NSBezierPath(roundedRect: body, xRadius: 5.25, yRadius: 5.25)
-            outline.lineWidth = 1.5
-            ink.setStroke()
-            outline.stroke()
-
-            ink.setFill()
-            NSBezierPath(roundedRect: NSRect(x: 5.25, y: 11.5, width: 1.5, height: 3), xRadius: 0.75, yRadius: 0.75).fill()
-
-            if let percent {
-                let inner = body.insetBy(dx: 2.25, dy: 2.25)
-                let height = max(1.5, inner.height * 0.62 * CGFloat(percent) / 100)
-                NSGraphicsContext.current?.saveGraphicsState()
-                NSBezierPath(roundedRect: inner, xRadius: 3, yRadius: 3).addClip()
-                NSBezierPath(rect: NSRect(x: inner.minX, y: inner.minY, width: inner.width, height: height)).fill()
-                NSGraphicsContext.current?.restoreGraphicsState()
-            }
-            return true
-        }
-        image.isTemplate = (color == nil)
-        image.accessibilityDescription = L("Mouse battery")
-        return image
-    }
-
-    /// Silueta de un teclado (rectángulo con teclas) cuya fila inferior se llena según el porcentaje.
-    static func keyboard(percent: Int?, color: NSColor? = nil) -> NSImage {
-        let image = NSImage(size: NSSize(width: 20, height: 14), flipped: false) { _ in
-            let ink = color ?? .black
-            let body = NSRect(x: 0.75, y: 1.75, width: 18.5, height: 11.5)
-            let outline = NSBezierPath(roundedRect: body, xRadius: 2.5, yRadius: 2.5)
-            outline.lineWidth = 1.5
-            ink.setStroke()
-            outline.stroke()
-            ink.setFill()
-            // Dos filas de teclas.
-            for row in 0..<2 {
-                for column in 0..<5 {
-                    let key = NSRect(x: 3.25 + CGFloat(column) * 2.9, y: 9 - CGFloat(row) * 2.6, width: 1.6, height: 1.4)
-                    NSBezierPath(rect: key).fill()
-                }
-            }
-            // Barra espaciadora = nivel de batería (contorno fino + relleno).
-            let track = NSRect(x: 3.25, y: 3.4, width: 13.5, height: 2.4)
-            let outlineTrack = NSBezierPath(roundedRect: track, xRadius: 1.2, yRadius: 1.2)
-            outlineTrack.lineWidth = 0.8
-            outlineTrack.stroke()
-            if let percent {
-                NSBezierPath(roundedRect: NSRect(x: track.minX, y: track.minY,
-                                                 width: max(1.2, track.width * CGFloat(percent) / 100), height: track.height),
-                             xRadius: 1.2, yRadius: 1.2).fill()
-            }
-            return true
-        }
-        image.isTemplate = (color == nil)
-        image.accessibilityDescription = L("Keyboard battery")
-        return image
-    }
-
     static func symbol(kind: DeviceKind = .mouse, color: NSColor? = nil) -> NSImage? {
         let image = NSImage(systemSymbolName: kind.symbol, accessibilityDescription: batteryDescription(kind))
         guard let color else { return image }
