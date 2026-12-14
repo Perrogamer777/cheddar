@@ -187,6 +187,8 @@ Cheddar muestra los audífonos inalámbricos junto a los mouses y teclados (por 
 - **HyperX Cloud II, Cloud Alpha y Cloud III S Wireless** (🧪): los audífonos informan su porcentaje y si están cargando.
 - **HyperX Cloud Flight Wireless**: los audífonos informan el **voltaje** de la batería, que Cheddar convierte en porcentaje. No indican si están cargando, así que Cheddar lo detecta por el voltaje, 5–10 s después de enchufar el cable. Mientras cargan, el voltaje es el del cargador y no dice el nivel, así que se muestra el **último nivel leído antes de cargar** (o `--` si aún no hay ninguno).
 
+En el estilo **Dispositivo con nivel** de la barra de menú, los audífonos siempre muestran su porcentaje junto al ícono (aunque **Mostrar porcentaje** esté desactivado), porque ese ícono no dibuja el nivel.
+
 ### Ayuda a verificar tu mouse
 
 ¿Tienes uno de los mouses 🧪? Ejecuta `--print` (ver [Uso por terminal](#uso-por-terminal)) y abre un [issue de dispositivo](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml) con el resultado. Si la lectura coincide con la del software oficial, el driver pasa a ✅.

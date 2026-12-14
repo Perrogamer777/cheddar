@@ -186,6 +186,8 @@ Cheddar 会在鼠标和键盘旁边显示无线耳机（目前仅限 macOS），
 - **HyperX Cloud II、Cloud Alpha 和 Cloud III S Wireless**（🧪）：耳机直接报告电量百分比以及是否在充电。
 - **HyperX Cloud Flight Wireless**：耳机报告的是电池**电压**，由 Cheddar 换算成百分比。它不会报告是否在充电，所以 Cheddar 通过电压来判断，插上充电线后 5–10 秒才能检测到。充电时的电压来自充电器，无法反映电量，因此显示的是**充电前最后一次读到的电量**（如果还没有读数则显示 `--`）。
 
+在菜单栏的**带电量的设备图标**样式中，耳机图标不会画出电量，所以即使关闭了**显示百分比**，耳机也总会在图标旁显示百分比。
+
 ### 帮忙验证你的鼠标
 
 你有 🧪 列表中的鼠标吗？运行 `--print`（见[命令行](#命令行)），然后带着结果提交一个[设备 issue](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml)。如果读数与官方软件一致，该驱动就会升级为 ✅。

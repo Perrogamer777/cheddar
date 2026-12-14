@@ -13,9 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - **Headsets** (macOS): Cheddar now shows wireless headsets next to mice and keyboards, with a headphones icon in the cards, the menu bar, Preferences and the launch animation, and a **Headsets** group in **Devices**. Like keyboards, headsets are **read-only**: *Configure…* only has the **Battery** tab. Other devices whose name says headset or headphones are shown as headsets too.
 - **HyperX headsets** (macOS): **Cloud Flight Wireless** (`0951:1723`, ✅ verified on real hardware by [@Perrogamer777](https://github.com/Perrogamer777); `0951:16C4` 🧪) and, experimental, **Cloud II Wireless** (`03F0:0696`, `03F0:018B`), **Cloud Alpha Wireless** (`03F0:098D`) and **Cloud III S Wireless** (`03F0:02CC`). The Cloud Flight reports its battery voltage: charging is detected from it 5–10 s after plugging in the cable, and while it charges the level shown is the last one read before charging (or `--`), never a made-up 100 %.
 - `--print` adds `· headset` to headset lines and prints `level unknown` instead of a percentage for a reading without a level (a Cloud Flight that is charging).
+- **Menu cards come alive** (macOS): every time the menu bar menu opens, the device cards slide in one after another and their level bars fill up while the percentage counts up to the real value. **Reduce motion** shows the final values right away.
+- **Charging bolt** (macOS): while a device charges, its menu card reads **Charging** next to a green bolt, and the menu bar icon gets a small bolt. While the menu is open the card's bolt breathes and a soft shine runs along the bar (both still with **Reduce motion**). A charging device without a known level yet shows `--` with the bolt.
 
 ### Changed
 - The launch animation shows the icon of the primary device's kind (headphones, keyboard…) instead of always a mouse.
+- macOS: The menu bar bolt replaces the `⚡︎` that followed the percentage; in the **Text only** style it goes before the percentage. VoiceOver reads the real percentage and "charging", not the value counting up.
+- macOS: Headsets show their percentage next to the icon in the **Device with level** style even with **Show percentage** off, since their icon has no level drawn.
+- macOS: Charging is only shown for a fresh reading (menu bar, Dock menu, menu card and main window card): a headset turned off while charging no longer keeps the bolt.
 
 ## [1.4.0] - 2026-12-11
 

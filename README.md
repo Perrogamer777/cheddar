@@ -187,6 +187,8 @@ Cheddar shows wireless headsets next to mice and keyboards (macOS only for now),
 - **HyperX Cloud II, Cloud Alpha and Cloud III S Wireless** (🧪): the headset reports its percentage and whether it's charging.
 - **HyperX Cloud Flight Wireless**: the headset reports its battery **voltage**, which Cheddar converts to a percentage. It doesn't say whether it's charging, so Cheddar detects it from the voltage, 5–10 s after you plug in the cable. While it charges the voltage is the charger's and doesn't tell the level, so the level shown is the **last one read before charging** (or `--` if there's none yet).
 
+In the menu bar's **Device with level** style, a headset always shows its percentage next to the headphones icon (even with **Show percentage** off), since that icon has no level drawn.
+
 ### Help verify your mouse
 
 Do you have one of the 🧪 mice? Run `--print` (see [Command line](#command-line)) and open a [device issue](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml) with the result. If the reading matches the official software, the driver becomes ✅.

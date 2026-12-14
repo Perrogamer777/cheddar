@@ -186,6 +186,8 @@ O Cheddar mostra headsets sem fio junto com os mouses e teclados (por enquanto s
 - **HyperX Cloud II, Cloud Alpha e Cloud III S Wireless** (🧪): o headset informa a porcentagem e se está carregando.
 - **HyperX Cloud Flight Wireless**: o headset informa a **tensão** da bateria, que o Cheddar converte em porcentagem. Ele não informa se está carregando, então o Cheddar detecta isso pela tensão, 5–10 s depois de você conectar o cabo. Durante a carga, a tensão é a do carregador e não indica o nível, então é mostrado o **último nível lido antes da carga** (ou `--` se ainda não houver nenhum).
 
+No estilo **Dispositivo com nível** da barra de menus, o headset sempre mostra a porcentagem ao lado do ícone (mesmo com **Mostrar porcentagem** desativado), porque esse ícone não desenha o nível.
+
 ### Ajude a verificar seu mouse
 
 Tem um dos mouses 🧪? Execute `--print` (veja [Linha de comando](#linha-de-comando)) e abra uma [issue de dispositivo](https://github.com/Wachitugo/cheddar/issues/new?template=new_device.yml) com o resultado. Se a leitura bater com a do software oficial, o driver passa para ✅.
