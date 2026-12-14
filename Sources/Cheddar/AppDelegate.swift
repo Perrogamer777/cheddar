@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Log out, restart or shut down in progress.
     private var poweringOff = false
     private var quitHint: NSPopover?
+    /// When the menu bar menu opened: the device cards fill up from that moment.
+    private let menuClock = MenuClock()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Read before anything else: the launch Apple Event is only available during this call.
@@ -184,6 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        // Called on every opening, right before the cards are rebuilt: they render their first frame
+        // already at t = 0 (empty bar) and fill up from here.
+        menuClock.openedAt = Date()
         if let release = updates.available {
             let version = release.version?.description ?? release.tagName
             let update = item(L("Update available: v%@", version), symbol: "sparkles", key: "", action: #selector(showUpdateWindow))
@@ -200,7 +205,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             menu.addItem(help)
         } else {
             for mouse in manager.mice {
-                let card = LiveMouseCard(manager: manager, settings: settings, mouseID: mouse.id) { [weak self, weak menu] mouse in
+                let card = LiveMouseCard(manager: manager, settings: settings, clock: menuClock, mouseID: mouse.id) {
+                    [weak self, weak menu] mouse in
                     menu?.cancelTracking()
                     DispatchQueue.main.async { self?.showConfiguration(for: mouse) }
                 }
@@ -222,6 +228,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func menuWillOpen(_ menu: NSMenu) { refresh() }
+
+    /// Stops the cards' animation timelines.
+    func menuDidClose(_ menu: NSMenu) { menuClock.openedAt = nil }
 
     private func hosted<V: View>(_ view: V) -> NSMenuItem {
         let menuItem = NSMenuItem()

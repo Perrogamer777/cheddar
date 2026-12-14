@@ -18,6 +18,10 @@ struct MenuCardView: View {
     let model: MouseCardModel
     @ObservedObject var settings: Settings
     var now: Date = Date()
+    /// Seconds since the menu opened (the level fills up, see `MenuCardMotion`); `nil` = still.
+    var t: Double? = nil
+    /// Reduce motion: final values right away.
+    var reduceMotion = false
     /// Si no es nil se muestra el botón "Configurar…".
     var onConfigure: (() -> Void)?
 
@@ -44,13 +48,14 @@ struct MenuCardView: View {
                             .foregroundStyle(.purple)
                     }
                     Spacer(minLength: 4)
-                    Text(model.state.percent.map { "\($0)%" } ?? "--")
+                    Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, reduced: still))%" } ?? "--")
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary)
-                        Capsule().fill(tint).frame(width: geo.size.width * CGFloat(model.state.percent ?? 0) / 100)
+                        Capsule().fill(tint)
+                            .frame(width: geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, reduced: still))
                     }
                 }
                 .frame(height: 5)
@@ -79,6 +84,7 @@ struct MenuCardView: View {
 
     private var tint: Color { model.tint(settings) }
     private var statusText: String { model.statusText(now: now) }
+    private var still: Bool { t == nil || reduceMotion }
 }
 
 extension MouseCardModel {
@@ -113,22 +119,46 @@ extension MouseCardModel {
     }
 }
 
+/// When the menu bar menu opened, `nil` while it's closed. Set by `AppDelegate`; the cards time
+/// their animation from it.
+final class MenuClock: ObservableObject {
+    @Published var openedAt: Date?
+}
+
 /// Tarjeta enlazada a un mouse del `DeviceManager` (se actualiza sola mientras el menú está abierto).
+///
+/// The fill-up is driven by `TimelineView(.animation)`, which keeps ticking while the menu tracks
+/// events (unlike a default-mode `Timer`), with `t` measured from `MenuClock.openedAt`. The timeline
+/// pauses once the fill-up is done and while the menu is closed.
 struct LiveMouseCard: View {
     @ObservedObject var manager: DeviceManager
     @ObservedObject var settings: Settings
+    @ObservedObject var clock: MenuClock
     let mouseID: String
     var onConfigure: (DetectedMouse) -> Void = { _ in }
+    /// `openedAt` of the menu opening whose fill-up already finished.
+    @State private var settled: Date?
 
     var body: some View {
         if let mouse = manager.mice.first(where: { $0.id == mouseID }) {
             let state = manager.states[mouse.id]
-            MenuCardView(model: MouseCardModel(name: mouse.displayName(state), brand: mouse.brand,
-                                               experimental: mouse.status(state) == .experimental,
-                                               state: state ?? MouseState(), kind: mouse.kind, helpURL: mouse.helpURL,
-                                               threshold: settings.lowThresholdOverrides[mouse.id]),
-                         settings: settings,
-                         onConfigure: { onConfigure(mouse) })
+            let model = MouseCardModel(name: mouse.displayName(state), brand: mouse.brand,
+                                       experimental: mouse.status(state) == .experimental,
+                                       state: state ?? MouseState(), kind: mouse.kind, helpURL: mouse.helpURL,
+                                       threshold: settings.lowThresholdOverrides[mouse.id])
+            let openedAt = clock.openedAt
+            let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let running = settled != openedAt
+                && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) }, reduced: reduced)
+            TimelineView(.animation(minimumInterval: nil, paused: !running)) { context in
+                let t = openedAt.map { context.date.timeIntervalSince($0) }
+                MenuCardView(model: model, settings: settings, t: t, reduceMotion: reduced,
+                             onConfigure: { onConfigure(mouse) })
+                    .background {
+                        // Fill-up done: pause the timeline (re-evaluates `running`).
+                        if let t, t >= MenuCardMotion.fillDuration { Color.clear.onAppear { settled = openedAt } }
+                    }
+            }
         }
     }
 }

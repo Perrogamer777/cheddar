@@ -114,6 +114,34 @@ enum SplashMath {
     }
 }
 
+/// The menu bar menu's cards when the menu opens: the level bar fills up from 0 and the percentage
+/// counts up with the splash's curve. `t` = seconds since the menu opened; `reduced` = Reduce motion
+/// (final values right away).
+enum MenuCardMotion {
+    static let fillDuration: TimeInterval = 0.55
+
+    static func fillProgress(_ t: Double, reduced: Bool) -> Double {
+        reduced ? 1 : SplashMath.progress(t, start: 0, duration: fillDuration)
+    }
+
+    /// Percentage shown while it counts up.
+    static func percent(_ percent: Int, t: Double, reduced: Bool) -> Int {
+        SplashMath.countUp(percent, progress: fillProgress(t, reduced: reduced))
+    }
+
+    /// Filled part (0…1) of the level bar, in step with the count-up.
+    static func barFraction(_ percent: Int, t: Double, reduced: Bool) -> Double {
+        Double(percent) / 100 * SplashMath.easeOutCubic(fillProgress(t, reduced: reduced))
+    }
+
+    /// Whether the card still needs frames: only during the fill-up of an open menu.
+    /// - Parameter elapsed: seconds since the menu opened, `nil` while it's closed.
+    static func needsFrames(elapsed: Double?, reduced: Bool) -> Bool {
+        guard let elapsed, !reduced else { return false }
+        return elapsed < fillDuration
+    }
+}
+
 /// What the splash shows under the tagline.
 enum SplashStatus: Equatable {
     /// No supported mouse: just the tagline.

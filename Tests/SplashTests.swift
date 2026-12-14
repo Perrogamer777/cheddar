@@ -46,6 +46,22 @@ extension DriverTests {
         check(SplashMath.progress(0.5, start: 1, duration: 1) == 0 && SplashMath.progress(3, start: 1, duration: 1) == 1,
               "progreso acotado a 0…1")
 
+        print("Menú: las tarjetas se llenan al abrirlo")
+        let fill = MenuCardMotion.fillDuration
+        check(MenuCardMotion.percent(85, t: 0, reduced: false) == 0 && MenuCardMotion.barFraction(85, t: 0, reduced: false) == 0,
+              "al abrir: 0 % y barra vacía")
+        check(MenuCardMotion.percent(85, t: fill / 2, reduced: false) == SplashMath.countUp(85, progress: 0.5),
+              "a mitad: cuenta con la curva de la animación de inicio")
+        check(MenuCardMotion.percent(85, t: fill, reduced: false) == 85 && MenuCardMotion.barFraction(85, t: fill, reduced: false) == 0.85,
+              "al terminar (~0,55 s): valor real")
+        check(MenuCardMotion.percent(85, t: 0, reduced: true) == 85 && MenuCardMotion.barFraction(85, t: 0, reduced: true) == 0.85,
+              "Reducir movimiento → valor real de inmediato")
+        check(fill >= 0.4 && fill <= 0.7, "dura ~0,5–0,6 s")
+        check(MenuCardMotion.needsFrames(elapsed: 0.1, reduced: false), "anima mientras se llena")
+        check(!MenuCardMotion.needsFrames(elapsed: fill, reduced: false), "después se detiene")
+        check(!MenuCardMotion.needsFrames(elapsed: nil, reduced: false), "menú cerrado → sin cuadros")
+        check(!MenuCardMotion.needsFrames(elapsed: 0.1, reduced: true), "Reducir movimiento → sin cuadros")
+
         print("Animación de inicio: nombre corto")
         check(SplashStatus.shortName("AJAZZ AJ159 Pro", brand: "AJAZZ / Attack Shark") == "AJ159 Pro",
               "AJAZZ AJ159 Pro → AJ159 Pro (marca compartida)")
