@@ -272,12 +272,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let critical = percent.map { settings.level(for: $0, threshold: threshold) == .critical } ?? false
         let color: NSColor? = (critical && state.charging != true) ? .systemRed : nil
 
-        button.image = StatusIcon.image(style: settings.iconStyle, kind: primary?.kind ?? .mouse, percent: percent, color: color)
+        let kind = primary?.kind ?? .mouse
+        var icon = StatusIcon.image(style: settings.iconStyle, kind: kind, percent: percent, color: color)
+        if updates.available != nil, let image = icon { icon = StatusIcon.withUpdateBadge(image) }
+        // The bolt goes after the update dot so they don't overlap (Text only: the bolt alone).
+        button.image = state.charging == true ? StatusIcon.withChargingBolt(icon, color: color) : icon
         button.imagePosition = .imageLeading
 
-        let showText = settings.showPercentage || settings.iconStyle == .textOnly || percent == nil
+        let showText = StatusIcon.showsPercentage(style: settings.iconStyle, kind: kind,
+                                                  setting: settings.showPercentage, hasReading: percent != nil)
         var text = showText ? (percent.map { "\($0)%" } ?? "--") : ""
-        if state.charging == true && showText { text += "⚡︎" }
         if showText && button.image != nil { text = " " + text }
         var attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
@@ -286,9 +290,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if let color { attributes[.foregroundColor] = color }
         button.attributedTitle = NSAttributedString(string: text, attributes: attributes)
         button.alphaValue = state.stale ? 0.6 : 1
-        if updates.available != nil, let image = button.image {
-            button.image = StatusIcon.withUpdateBadge(image)
-        }
         NSApp.dockTile.badgeLabel = DockPolicy.badge(
             percent: percent, charging: state.charging, threshold: threshold,
             enabled: settings.showLowBatteryInDock, inDock: NSApp.activationPolicy() == .regular)

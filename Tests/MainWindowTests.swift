@@ -39,6 +39,23 @@ extension DriverTests {
         check(badge(9, enabled: false) == nil, "opción desactivada → sin badge")
         check(badge(9, inDock: false) == nil, "fuera del Dock → sin badge")
 
+        print("Barra de menú: cargando y headsets")
+        let mouseIcon = StatusIcon.mouse(percent: 60)
+        let charging = StatusIcon.withChargingBolt(mouseIcon)
+        check(charging.size.width > mouseIcon.size.width && charging.isTemplate, "cargando: rayo junto al ícono (sigue siendo template)")
+        check(charging.accessibilityDescription == L("Mouse battery") + ", " + L("charging"), "VoiceOver: \"…, cargando\"")
+        let textOnly = StatusIcon.withChargingBolt(nil)
+        check(textOnly.size.width > 0 && textOnly.accessibilityDescription == L("charging"), "Solo texto: el rayo solo, antes del %")
+        check(StatusIcon.showsPercentage(style: .mouseLevel, kind: .headset, setting: false, hasReading: true),
+              "headset con Dispositivo con nivel: muestra el % (su ícono no dibuja nivel)")
+        check(!StatusIcon.showsPercentage(style: .mouseLevel, kind: .mouse, setting: false, hasReading: true),
+              "mouse con Dispositivo con nivel: sin % si está desactivado")
+        check(!StatusIcon.showsPercentage(style: .systemSymbol, kind: .headset, setting: false, hasReading: true),
+              "Símbolo del sistema: respeta la opción")
+        check(StatusIcon.showsPercentage(style: .textOnly, kind: .mouse, setting: false, hasReading: true)
+              && StatusIcon.showsPercentage(style: .mouseLevel, kind: .mouse, setting: false, hasReading: false),
+              "Solo texto o sin lectura: siempre texto")
+
         print("Secciones de la ventana")
         check(MainSection.allCases == [.devices, .tools, .configuration, .preferences, .about], "orden de la barra lateral")
         check(MainSection.forKeyEquivalent(",") == .preferences, "⌘, → Preferencias")

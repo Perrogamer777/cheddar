@@ -22,6 +22,7 @@
 "just now" = "agora mesmo";
 "Asleep · last reading %@" = "Em repouso · última leitura %@";
 "%@ · charging" = "%@ · carregando";
+"Charging" = "Carregando";
 "Cheddar settings" = "Ajustes do Cheddar";
 "Performance" = "Desempenho";
 "Buttons" = "Botões";
@@ -153,6 +154,7 @@
 "Button 5 (front side)" = "Botão 5 (lateral dianteiro)";
 "Mouse battery" = "Bateria do mouse";
 "update available" = "atualização disponível";
+"charging" = "carregando";
 "A new version of Cheddar is available" = "Há uma nova versão do Cheddar";
 "Cheddar %@ is available. You have %@." = "O Cheddar %@ está disponível. Você tem a %@.";
 "Released on %@" = "Lançada em %@";

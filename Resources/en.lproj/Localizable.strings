@@ -22,6 +22,7 @@
 "just now" = "just now";
 "Asleep · last reading %@" = "Asleep · last reading %@";
 "%@ · charging" = "%@ · charging";
+"Charging" = "Charging";
 "Cheddar settings" = "Cheddar settings";
 "Performance" = "Performance";
 "Buttons" = "Buttons";
@@ -153,6 +154,7 @@
 "Button 5 (front side)" = "Button 5 (front side)";
 "Mouse battery" = "Mouse battery";
 "update available" = "update available";
+"charging" = "charging";
 "A new version of Cheddar is available" = "A new version of Cheddar is available";
 "Cheddar %@ is available. You have %@." = "Cheddar %@ is available. You have %@.";
 "Released on %@" = "Released on %@";

@@ -115,8 +115,8 @@ enum SplashMath {
 }
 
 /// The menu bar menu's cards when the menu opens: the level bar fills up from 0 and the percentage
-/// counts up with the splash's curve. `t` = seconds since the menu opened; `reduced` = Reduce motion
-/// (final values right away).
+/// counts up with the splash's curve; while charging, the bolt breathes and a shine runs along the
+/// bar. `t` = seconds since the menu opened; `reduced` = Reduce motion (final values, no effects).
 enum MenuCardMotion {
     static let fillDuration: TimeInterval = 0.55
 
@@ -134,11 +134,26 @@ enum MenuCardMotion {
         Double(percent) / 100 * SplashMath.easeOutCubic(fillProgress(t, reduced: reduced))
     }
 
-    /// Whether the card still needs frames: only during the fill-up of an open menu.
+    /// Charging bolt: a slow breath, 1 → 0 → 1 every 1.6 s (steady 1 with Reduce motion).
+    static func boltPulse(_ t: Double, reduced: Bool) -> Double {
+        reduced ? 1 : 0.5 + 0.5 * cos(2 * .pi * t / 1.6)
+    }
+
+    /// Shine running along the charging bar after the fill-up: its position (0…1 across the filled
+    /// part) during a 1.1 s pass every 2.4 s, `nil` between passes and with Reduce motion.
+    static func shine(_ t: Double, reduced: Bool) -> Double? {
+        guard !reduced, t >= fillDuration else { return nil }
+        let cycle = (t - fillDuration).truncatingRemainder(dividingBy: 2.4)
+        guard cycle < 1.1 else { return nil }
+        return SplashMath.cubicBezier(cycle / 1.1, 0.4, 0, 0.6, 1)
+    }
+
+    /// Whether the card still needs frames: during the fill-up and, while charging, as long as the
+    /// menu stays open.
     /// - Parameter elapsed: seconds since the menu opened, `nil` while it's closed.
-    static func needsFrames(elapsed: Double?, reduced: Bool) -> Bool {
+    static func needsFrames(elapsed: Double?, charging: Bool = false, reduced: Bool) -> Bool {
         guard let elapsed, !reduced else { return false }
-        return elapsed < fillDuration
+        return charging || elapsed < fillDuration
     }
 }
 

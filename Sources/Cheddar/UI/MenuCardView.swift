@@ -11,6 +11,9 @@ struct MouseCardModel {
     var helpURL: URL? = nil
     /// Umbral de batería baja de este dispositivo (`nil` = el general).
     var threshold: Int? = nil
+
+    /// Charging per a fresh reading: "Charging" label, breathing bolt and the bar's shine.
+    var isCharging: Bool { state.charging == true && state.percent != nil && state.updated != nil && !state.stale }
 }
 
 /// Tarjeta de un mouse en el menú: nombre, marca, porcentaje, barra y estado.
@@ -52,17 +55,31 @@ struct MenuCardView: View {
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
                 GeometryReader { geo in
+                    let fill = geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, reduced: still)
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary)
                         Capsule().fill(tint)
-                            .frame(width: geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, reduced: still))
+                            .frame(width: fill)
+                            .overlay(alignment: .leading) {
+                                if model.isCharging, let x = MenuCardMotion.shine(t ?? 0, reduced: still) {
+                                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)],
+                                                   startPoint: .leading, endPoint: .trailing)
+                                        .frame(width: 30)
+                                        .offset(x: -30 + (fill + 30) * x)
+                                }
+                            }
+                            .clipShape(Capsule())
                     }
                 }
                 .frame(height: 5)
                 HStack {
-                    Text(statusText).font(.system(size: 11)).foregroundStyle(.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.tail)
-                        .help(statusText)
+                    if model.isCharging {
+                        chargingStatus
+                    } else {
+                        Text(statusText).font(.system(size: 11)).foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.85).truncationMode(.tail)
+                            .help(statusText)
+                    }
                     Spacer(minLength: 4)
                     if let onConfigure {
                         Text(L("Configure…"))
@@ -85,6 +102,26 @@ struct MenuCardView: View {
     private var tint: Color { model.tint(settings) }
     private var statusText: String { model.statusText(now: now) }
     private var still: Bool { t == nil || reduceMotion }
+
+    /// "HyperX · ⚡ Charging" in green; the bolt breathes while the menu is open.
+    private var chargingStatus: some View {
+        let pulse = MenuCardMotion.boltPulse(t ?? 0, reduced: still)
+        return HStack(spacing: 4) {
+            Text(verbatim: "\(model.brand) ·").foregroundStyle(.secondary)
+            HStack(spacing: 2) {
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .opacity(0.55 + 0.45 * pulse)
+                    .shadow(color: .green.opacity(still ? 0 : 0.8 * pulse), radius: 2.5)
+                    .accessibilityHidden(true)
+                Text(L("Charging")).fontWeight(.semibold)
+            }
+            .foregroundStyle(.green)
+        }
+        .font(.system(size: 11))
+        .lineLimit(1)
+        .help(statusText)
+    }
 }
 
 extension MouseCardModel {
@@ -127,9 +164,10 @@ final class MenuClock: ObservableObject {
 
 /// Tarjeta enlazada a un mouse del `DeviceManager` (se actualiza sola mientras el menú está abierto).
 ///
-/// The fill-up is driven by `TimelineView(.animation)`, which keeps ticking while the menu tracks
-/// events (unlike a default-mode `Timer`), with `t` measured from `MenuClock.openedAt`. The timeline
-/// pauses once the fill-up is done and while the menu is closed.
+/// The fill-up and the charging effects are driven by `TimelineView(.animation)`, which keeps ticking
+/// while the menu tracks events (unlike a default-mode `Timer`), with `t` measured from
+/// `MenuClock.openedAt`. The timeline pauses once the fill-up is done (unless charging) and while the
+/// menu is closed.
 struct LiveMouseCard: View {
     @ObservedObject var manager: DeviceManager
     @ObservedObject var settings: Settings
@@ -148,8 +186,9 @@ struct LiveMouseCard: View {
                                        threshold: settings.lowThresholdOverrides[mouse.id])
             let openedAt = clock.openedAt
             let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            let running = settled != openedAt
-                && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) }, reduced: reduced)
+            let running = (model.isCharging || settled != openedAt)
+                && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) },
+                                              charging: model.isCharging, reduced: reduced)
             TimelineView(.animation(minimumInterval: nil, paused: !running)) { context in
                 let t = openedAt.map { context.date.timeIntervalSince($0) }
                 MenuCardView(model: model, settings: settings, t: t, reduceMotion: reduced,

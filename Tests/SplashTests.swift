@@ -62,6 +62,26 @@ extension DriverTests {
         check(!MenuCardMotion.needsFrames(elapsed: nil, reduced: false), "menú cerrado → sin cuadros")
         check(!MenuCardMotion.needsFrames(elapsed: 0.1, reduced: true), "Reducir movimiento → sin cuadros")
 
+        print("Menú: tarjeta cargando")
+        check(MenuCardMotion.needsFrames(elapsed: 30, charging: true, reduced: false), "cargando: anima mientras el menú siga abierto")
+        check(!MenuCardMotion.needsFrames(elapsed: nil, charging: true, reduced: false), "cargando con el menú cerrado → sin cuadros")
+        check(!MenuCardMotion.needsFrames(elapsed: 30, charging: true, reduced: true), "cargando con Reducir movimiento → estático")
+        check(MenuCardMotion.boltPulse(0, reduced: false) == 1 && MenuCardMotion.boltPulse(0.8, reduced: false) < 0.01,
+              "el rayo respira (1 → 0 en 0,8 s)")
+        check(MenuCardMotion.boltPulse(0.8, reduced: true) == 1, "Reducir movimiento → rayo fijo")
+        check(MenuCardMotion.shine(fill / 2, reduced: false) == nil, "sin brillo mientras se llena")
+        check(MenuCardMotion.shine(fill, reduced: false) == 0 && MenuCardMotion.shine(fill + 2, reduced: false) == nil,
+              "el brillo recorre la barra y descansa")
+        check(MenuCardMotion.shine(fill + 0.5, reduced: true) == nil, "Reducir movimiento → sin brillo")
+        let now = Date()
+        func card(charging: Bool?, stale: Bool = false) -> MouseCardModel {
+            MouseCardModel(name: "Cloud Flight", brand: "HyperX", experimental: false,
+                           state: MouseState(percent: 62, charging: charging, updated: now, stale: stale), kind: .headset)
+        }
+        check(card(charging: true).isCharging && !card(charging: false).isCharging && !card(charging: nil).isCharging,
+              "\"Cargando\" solo con charging == true")
+        check(!card(charging: true, stale: true).isCharging, "lectura vieja (dormido) → sin \"Cargando\"")
+
         print("Animación de inicio: nombre corto")
         check(SplashStatus.shortName("AJAZZ AJ159 Pro", brand: "AJAZZ / Attack Shark") == "AJ159 Pro",
               "AJAZZ AJ159 Pro → AJ159 Pro (marca compartida)")

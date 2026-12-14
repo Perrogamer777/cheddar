@@ -80,13 +80,41 @@ enum StatusIcon {
         case .mouseLevel:
             switch kind {
             case .keyboard: return keyboard(percent: percent, color: color)
-            // No level drawing for headsets yet: their SF Symbol, like the System symbol style.
+            // No level drawing for headsets yet: their SF Symbol, with the percentage next to it
+            // (see `showsPercentage`).
             case .headset: return symbol(kind: kind, color: color)
             case .mouse, .other: return mouse(percent: percent, color: color)
             }
         case .systemSymbol: return symbol(kind: kind, color: color)
         case .textOnly: return nil
         }
+    }
+
+    /// Whether the percentage goes next to the icon: when the user asks for it, in the Text only
+    /// style, without a reading ("--"), and for headsets in the Device with level style (their icon
+    /// is a plain symbol with no level drawn).
+    static func showsPercentage(style: IconStyle, kind: DeviceKind, setting: Bool, hasReading: Bool) -> Bool {
+        setting || style == .textOnly || !hasReading || (style == .mouseLevel && kind == .headset)
+    }
+
+    /// Adds a small bolt right of the icon (the device is charging), or returns the bolt alone when
+    /// there's no icon (Text only style: it goes before the percentage). Keeps the template mode.
+    static func withChargingBolt(_ base: NSImage?, color: NSColor? = nil) -> NSImage {
+        var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .bold)
+        if let color { config = config.applying(.init(paletteColors: [color])) }
+        let bolt = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?.withSymbolConfiguration(config) ?? NSImage()
+        let gap: CGFloat = base == nil ? 0 : 1.5
+        let baseSize = base?.size ?? .zero
+        let size = NSSize(width: baseSize.width + gap + bolt.size.width, height: max(baseSize.height, bolt.size.height))
+        let image = NSImage(size: size, flipped: false) { _ in
+            base?.draw(in: NSRect(x: 0, y: (size.height - baseSize.height) / 2, width: baseSize.width, height: baseSize.height))
+            bolt.draw(in: NSRect(x: size.width - bolt.size.width, y: (size.height - bolt.size.height) / 2,
+                                 width: bolt.size.width, height: bolt.size.height))
+            return true
+        }
+        image.isTemplate = base?.isTemplate ?? (color == nil)
+        image.accessibilityDescription = [base?.accessibilityDescription, L("charging")].compactMap { $0 }.joined(separator: ", ")
+        return image
     }
 
     /// Agrega un puntito arriba a la derecha (hay una actualización disponible).

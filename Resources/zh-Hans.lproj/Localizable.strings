@@ -22,6 +22,7 @@
 "just now" = "刚刚";
 "Asleep · last reading %@" = "休眠中 · 上次读数 %@";
 "%@ · charging" = "%@ · 充电中";
+"Charging" = "正在充电";
 "Cheddar settings" = "Cheddar 设置";
 "Performance" = "性能";
 "Buttons" = "按键";
@@ -153,6 +154,7 @@
 "Button 5 (front side)" = "按键 5（侧键前）";
 "Mouse battery" = "鼠标电量";
 "update available" = "有可用更新";
+"charging" = "正在充电";
 "A new version of Cheddar is available" = "Cheddar 有新版本";
 "Cheddar %@ is available. You have %@." = "Cheddar %@ 已发布，你当前的版本是 %@。";
 "Released on %@" = "发布于 %@";
