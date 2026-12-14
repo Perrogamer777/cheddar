@@ -187,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         // Called on every opening, right before the cards are rebuilt: they render their first frame
-        // already at t = 0 (empty bar) and fill up from here.
+        // already at t = 0 (hidden, empty bar) and enter and fill up from here (`MenuCardMotion`).
         menuClock.openedAt = Date()
         if let release = updates.available {
             let version = release.version?.description ?? release.tagName
@@ -200,12 +200,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             menu.addItem(.separator())
         }
         if manager.mice.isEmpty {
-            menu.addItem(hosted(EmptyStateView()))
+            menu.addItem(hosted(MenuTimeline(clock: menuClock) { t, reduced in
+                EmptyStateView(t: t, reduceMotion: reduced)
+            }))
             let help = item(L("Mouse not listed?"), symbol: "questionmark.circle", key: "", action: #selector(reportDevice))
             menu.addItem(help)
         } else {
-            for mouse in manager.mice {
-                let card = LiveMouseCard(manager: manager, settings: settings, clock: menuClock, mouseID: mouse.id) {
+            for (index, mouse) in manager.mice.enumerated() {
+                let card = LiveMouseCard(manager: manager, settings: settings, clock: menuClock, mouseID: mouse.id,
+                                         index: index) {
                     [weak self, weak menu] mouse in
                     menu?.cancelTracking()
                     DispatchQueue.main.async { self?.showConfiguration(for: mouse) }

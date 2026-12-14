@@ -112,26 +112,55 @@ enum SplashMath {
     static func countUp(_ percent: Int, progress: Double) -> Int {
         Int((Double(percent) * easeOutCubic(progress)).rounded())
     }
+
+    /// `Rise` (fade in + slide up) progress: 0 before `delay`, then easeOutCubic up to 1.
+    static func rise(_ t: Double, delay: Double, duration: Double = 0.45) -> Double {
+        easeOutCubic(progress(t, start: delay, duration: duration))
+    }
 }
 
-/// The menu bar menu's cards when the menu opens: the level bar fills up from 0 and the percentage
-/// counts up with the splash's curve; while charging, the bolt breathes and a shine runs along the
-/// bar. `t` = seconds since the menu opened; `reduced` = Reduce motion (final values, no effects).
+/// The menu bar menu's cards when the menu opens: each card fades in and slides up (`Rise`), one
+/// after another, while its level bar fills up from 0 and the percentage counts up; while charging,
+/// the bolt breathes and a shine runs along the bar. `t` = seconds since the menu opened, `index` =
+/// the card's position in the menu; `reduced` = Reduce motion (final values, no effects).
 enum MenuCardMotion {
-    static let fillDuration: TimeInterval = 0.55
+    /// `openedAt` is stamped in `menuNeedsUpdate`, before the system fades the menu window in: wait
+    /// for it to be on screen.
+    static let startDelay: TimeInterval = 0.15
+    /// Each card starts this much after the one above it.
+    static let stagger: TimeInterval = 0.06
+    /// Card fade-in and slide-up.
+    static let entranceDuration: TimeInterval = 0.45
+    /// Level bar fill-up and count-up.
+    static let fillDuration: TimeInterval = 0.95
 
-    static func fillProgress(_ t: Double, reduced: Bool) -> Double {
-        reduced ? 1 : SplashMath.progress(t, start: 0, duration: fillDuration)
+    /// When card `index` starts entering and filling up.
+    static func start(_ index: Int) -> Double { startDelay + Double(max(index, 0)) * stagger }
+    /// When card `index` is done (entrance and fill-up): from here it's still unless charging.
+    static func end(_ index: Int) -> Double { start(index) + max(entranceDuration, fillDuration) }
+
+    /// Card entrance, 0…1: its opacity, and how far it has slid up.
+    static func entrance(_ t: Double, index: Int = 0, reduced: Bool) -> Double {
+        reduced ? 1 : SplashMath.rise(t, delay: start(index), duration: entranceDuration)
+    }
+
+    /// Gentle, overshoot-free ease-out (CSS `ease`): soft start, long landing, so the bar is still
+    /// moving once the card is fully visible.
+    static func fillEase(_ x: Double) -> Double { SplashMath.cubicBezier(x, 0.25, 0.1, 0.25, 1) }
+
+    /// Eased fill-up progress, 0…1.
+    static func fillProgress(_ t: Double, index: Int = 0, reduced: Bool) -> Double {
+        reduced ? 1 : fillEase(SplashMath.progress(t, start: start(index), duration: fillDuration))
     }
 
     /// Percentage shown while it counts up.
-    static func percent(_ percent: Int, t: Double, reduced: Bool) -> Int {
-        SplashMath.countUp(percent, progress: fillProgress(t, reduced: reduced))
+    static func percent(_ percent: Int, t: Double, index: Int = 0, reduced: Bool) -> Int {
+        Int((Double(percent) * fillProgress(t, index: index, reduced: reduced)).rounded())
     }
 
     /// Filled part (0…1) of the level bar, in step with the count-up.
-    static func barFraction(_ percent: Int, t: Double, reduced: Bool) -> Double {
-        Double(percent) / 100 * SplashMath.easeOutCubic(fillProgress(t, reduced: reduced))
+    static func barFraction(_ percent: Int, t: Double, index: Int = 0, reduced: Bool) -> Double {
+        Double(percent) / 100 * fillProgress(t, index: index, reduced: reduced)
     }
 
     /// Charging bolt: a slow breath, 1 → 0 → 1 every 1.6 s (steady 1 with Reduce motion).
@@ -141,19 +170,19 @@ enum MenuCardMotion {
 
     /// Shine running along the charging bar after the fill-up: its position (0…1 across the filled
     /// part) during a 1.1 s pass every 2.4 s, `nil` between passes and with Reduce motion.
-    static func shine(_ t: Double, reduced: Bool) -> Double? {
-        guard !reduced, t >= fillDuration else { return nil }
-        let cycle = (t - fillDuration).truncatingRemainder(dividingBy: 2.4)
+    static func shine(_ t: Double, index: Int = 0, reduced: Bool) -> Double? {
+        guard !reduced, t >= end(index) else { return nil }
+        let cycle = (t - end(index)).truncatingRemainder(dividingBy: 2.4)
         guard cycle < 1.1 else { return nil }
         return SplashMath.cubicBezier(cycle / 1.1, 0.4, 0, 0.6, 1)
     }
 
-    /// Whether the card still needs frames: during the fill-up and, while charging, as long as the
-    /// menu stays open.
+    /// Whether the card still needs frames: during its entrance and fill-up and, while charging, as
+    /// long as the menu stays open.
     /// - Parameter elapsed: seconds since the menu opened, `nil` while it's closed.
-    static func needsFrames(elapsed: Double?, charging: Bool = false, reduced: Bool) -> Bool {
+    static func needsFrames(elapsed: Double?, index: Int = 0, charging: Bool = false, reduced: Bool) -> Bool {
         guard let elapsed, !reduced else { return false }
-        return charging || elapsed < fillDuration
+        return charging || elapsed < end(index)
     }
 }
 

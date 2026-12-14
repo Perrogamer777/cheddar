@@ -21,10 +21,13 @@ struct MenuCardView: View {
     let model: MouseCardModel
     @ObservedObject var settings: Settings
     var now: Date = Date()
-    /// Seconds since the menu opened (the level fills up, see `MenuCardMotion`); `nil` = still.
+    /// Seconds since the menu opened (the card enters and its level fills up, see `MenuCardMotion`);
+    /// `nil` = still.
     var t: Double? = nil
     /// Reduce motion: final values right away.
     var reduceMotion = false
+    /// Position in the menu: the cards enter one after another.
+    var index = 0
     /// Si no es nil se muestra el botón "Configurar…".
     var onConfigure: (() -> Void)?
 
@@ -51,17 +54,17 @@ struct MenuCardView: View {
                             .foregroundStyle(.purple)
                     }
                     Spacer(minLength: 4)
-                    Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, reduced: still))%" } ?? "--")
+                    Text(model.state.percent.map { "\(MenuCardMotion.percent($0, t: t ?? 0, index: index, reduced: still))%" } ?? "--")
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
                 GeometryReader { geo in
-                    let fill = geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, reduced: still)
+                    let fill = geo.size.width * MenuCardMotion.barFraction(model.state.percent ?? 0, t: t ?? 0, index: index, reduced: still)
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary)
                         Capsule().fill(tint)
                             .frame(width: fill)
                             .overlay(alignment: .leading) {
-                                if model.isCharging, let x = MenuCardMotion.shine(t ?? 0, reduced: still) {
+                                if model.isCharging, let x = MenuCardMotion.shine(t ?? 0, index: index, reduced: still) {
                                     LinearGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)],
                                                    startPoint: .leading, endPoint: .trailing)
                                         .frame(width: 30)
@@ -97,6 +100,7 @@ struct MenuCardView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(width: 330)
+        .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
     }
 
     private var tint: Color { model.tint(settings) }
@@ -163,19 +167,14 @@ final class MenuClock: ObservableObject {
 }
 
 /// Tarjeta enlazada a un mouse del `DeviceManager` (se actualiza sola mientras el menú está abierto).
-///
-/// The fill-up and the charging effects are driven by `TimelineView(.animation)`, which keeps ticking
-/// while the menu tracks events (unlike a default-mode `Timer`), with `t` measured from
-/// `MenuClock.openedAt`. The timeline pauses once the fill-up is done (unless charging) and while the
-/// menu is closed.
 struct LiveMouseCard: View {
     @ObservedObject var manager: DeviceManager
     @ObservedObject var settings: Settings
     @ObservedObject var clock: MenuClock
     let mouseID: String
+    /// Position in the menu: the cards enter one after another.
+    var index = 0
     var onConfigure: (DetectedMouse) -> Void = { _ in }
-    /// `openedAt` of the menu opening whose fill-up already finished.
-    @State private var settled: Date?
 
     var body: some View {
         if let mouse = manager.mice.first(where: { $0.id == mouseID }) {
@@ -184,26 +183,51 @@ struct LiveMouseCard: View {
                                        experimental: mouse.status(state) == .experimental,
                                        state: state ?? MouseState(), kind: mouse.kind, helpURL: mouse.helpURL,
                                        threshold: settings.lowThresholdOverrides[mouse.id])
-            let openedAt = clock.openedAt
-            let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            let running = (model.isCharging || settled != openedAt)
-                && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) },
-                                              charging: model.isCharging, reduced: reduced)
-            TimelineView(.animation(minimumInterval: nil, paused: !running)) { context in
-                let t = openedAt.map { context.date.timeIntervalSince($0) }
-                MenuCardView(model: model, settings: settings, t: t, reduceMotion: reduced,
+            MenuTimeline(clock: clock, index: index, charging: model.isCharging) { t, reduced in
+                MenuCardView(model: model, settings: settings, t: t, reduceMotion: reduced, index: index,
                              onConfigure: { onConfigure(mouse) })
-                    .background {
-                        // Fill-up done: pause the timeline (re-evaluates `running`).
-                        if let t, t >= MenuCardMotion.fillDuration { Color.clear.onAppear { settled = openedAt } }
-                    }
             }
+        }
+    }
+}
+
+/// Animates a menu item's content from `MenuClock.openedAt`: `content` gets `t` (seconds since the
+/// menu opened, `nil` while it's closed) and Reduce motion.
+///
+/// `TimelineView(.animation)` keeps ticking while the menu tracks events (unlike a default-mode
+/// `Timer`). The timeline pauses once item `index` has entered and filled up (unless `charging`) and
+/// while the menu is closed.
+struct MenuTimeline<Content: View>: View {
+    @ObservedObject var clock: MenuClock
+    var index = 0
+    var charging = false
+    @ViewBuilder var content: (_ t: Double?, _ reduced: Bool) -> Content
+    /// `openedAt` of the menu opening whose animation already finished.
+    @State private var settled: Date?
+
+    var body: some View {
+        let openedAt = clock.openedAt
+        let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let running = (charging || settled != openedAt)
+            && MenuCardMotion.needsFrames(elapsed: openedAt.map { Date().timeIntervalSince($0) }, index: index,
+                                          charging: charging, reduced: reduced)
+        TimelineView(.animation(minimumInterval: nil, paused: !running)) { context in
+            let t = openedAt.map { context.date.timeIntervalSince($0) }
+            content(t, reduced)
+                .background {
+                    // Entrance and fill-up done: pause the timeline (re-evaluates `running`).
+                    if let t, t >= MenuCardMotion.end(index) { Color.clear.onAppear { settled = openedAt } }
+                }
         }
     }
 }
 
 /// Estado vacío cuando no se detecta ningún dispositivo compatible.
 struct EmptyStateView: View {
+    /// Seconds since the menu opened (it enters like the cards); `nil` = still.
+    var t: Double? = nil
+    var reduceMotion = false
+
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
@@ -221,5 +245,6 @@ struct EmptyStateView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(width: 330)
+        .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, reduced: t == nil || reduceMotion)))
     }
 }

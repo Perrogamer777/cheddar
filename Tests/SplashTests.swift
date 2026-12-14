@@ -46,21 +46,42 @@ extension DriverTests {
         check(SplashMath.progress(0.5, start: 1, duration: 1) == 0 && SplashMath.progress(3, start: 1, duration: 1) == 1,
               "progreso acotado a 0…1")
 
-        print("Menú: las tarjetas se llenan al abrirlo")
-        let fill = MenuCardMotion.fillDuration
+        print("Menú: las tarjetas entran y se llenan al abrirlo")
+        let begin = MenuCardMotion.start(0), done = MenuCardMotion.end(0), fill = MenuCardMotion.fillDuration
+        check(begin >= 0.12 && begin <= 0.18, "espera ~0,15 s a que el menú aparezca")
+        check(fill >= 0.9 && fill <= 1.0, "se llena en ~0,9–1 s")
         check(MenuCardMotion.percent(85, t: 0, reduced: false) == 0 && MenuCardMotion.barFraction(85, t: 0, reduced: false) == 0,
               "al abrir: 0 % y barra vacía")
-        check(MenuCardMotion.percent(85, t: fill / 2, reduced: false) == SplashMath.countUp(85, progress: 0.5),
-              "a mitad: cuenta con la curva de la animación de inicio")
-        check(MenuCardMotion.percent(85, t: fill, reduced: false) == 85 && MenuCardMotion.barFraction(85, t: fill, reduced: false) == 0.85,
-              "al terminar (~0,55 s): valor real")
+        check(MenuCardMotion.percent(85, t: begin - 0.01, reduced: false) == 0
+              && MenuCardMotion.barFraction(85, t: begin - 0.01, reduced: false) == 0, "durante la espera: sigue vacía")
+        let half = MenuCardMotion.percent(85, t: begin + fill / 2, reduced: false)
+        let halfBar = MenuCardMotion.barFraction(85, t: begin + fill / 2, reduced: false)
+        check(half > 20 && half < 85 && halfBar > 0.2 && halfBar < 0.85, "a mitad: valor parcial")
+        check(abs(Double(half) / 100 - halfBar) < 0.01, "el porcentaje sigue a la barra")
+        check(MenuCardMotion.percent(85, t: done, reduced: false) == 85
+              && abs(MenuCardMotion.barFraction(85, t: done, reduced: false) - 0.85) < 1e-9, "al terminar: valor real")
         check(MenuCardMotion.percent(85, t: 0, reduced: true) == 85 && MenuCardMotion.barFraction(85, t: 0, reduced: true) == 0.85,
               "Reducir movimiento → valor real de inmediato")
-        check(fill >= 0.4 && fill <= 0.7, "dura ~0,5–0,6 s")
-        check(MenuCardMotion.needsFrames(elapsed: 0.1, reduced: false), "anima mientras se llena")
-        check(!MenuCardMotion.needsFrames(elapsed: fill, reduced: false), "después se detiene")
+        let ease = stride(from: 0.0, through: 1.0, by: 0.02).map(MenuCardMotion.fillEase)
+        check(zip(ease, ease.dropFirst()).allSatisfy { $0 <= $1 + 1e-9 } && (ease.max() ?? 2) <= 1,
+              "llenado suave: monótono y sin pasarse")
+        check(MenuCardMotion.entrance(0, reduced: false) == 0 && MenuCardMotion.entrance(begin, reduced: false) == 0,
+              "la tarjeta empieza invisible")
+        let midEntrance = MenuCardMotion.entrance(begin + MenuCardMotion.entranceDuration / 2, reduced: false)
+        check(midEntrance > 0 && midEntrance < 1, "a mitad de la entrada: semitransparente")
+        check(MenuCardMotion.entrance(begin + MenuCardMotion.entranceDuration, reduced: false) == 1, "luego opaca y en su lugar")
+        check(MenuCardMotion.entrance(0, reduced: true) == 1, "Reducir movimiento → visible de inmediato")
+        let gap = MenuCardMotion.start(1) - begin
+        check(gap >= 0.05 && gap <= 0.07, "escalonadas ~0,06 s por tarjeta")
+        check(MenuCardMotion.entrance(begin + 0.03, index: 0, reduced: false) > 0
+              && MenuCardMotion.entrance(begin + 0.03, index: 1, reduced: false) == 0
+              && MenuCardMotion.percent(85, t: begin + 0.03, index: 1, reduced: false) == 0, "la segunda entra después")
+        check(MenuCardMotion.needsFrames(elapsed: 0.1, reduced: false), "anima mientras entra y se llena")
+        check(!MenuCardMotion.needsFrames(elapsed: done, reduced: false), "después se detiene")
+        check(MenuCardMotion.needsFrames(elapsed: done, index: 1, reduced: false), "la siguiente termina más tarde")
         check(!MenuCardMotion.needsFrames(elapsed: nil, reduced: false), "menú cerrado → sin cuadros")
         check(!MenuCardMotion.needsFrames(elapsed: 0.1, reduced: true), "Reducir movimiento → sin cuadros")
+        check(SplashMath.rise(0.2, delay: 0.3) == 0 && SplashMath.rise(0.8, delay: 0.3) == 1, "Rise: de 0 a 1 en 0,45 s")
 
         print("Menú: tarjeta cargando")
         check(MenuCardMotion.needsFrames(elapsed: 30, charging: true, reduced: false), "cargando: anima mientras el menú siga abierto")
@@ -69,10 +90,11 @@ extension DriverTests {
         check(MenuCardMotion.boltPulse(0, reduced: false) == 1 && MenuCardMotion.boltPulse(0.8, reduced: false) < 0.01,
               "el rayo respira (1 → 0 en 0,8 s)")
         check(MenuCardMotion.boltPulse(0.8, reduced: true) == 1, "Reducir movimiento → rayo fijo")
-        check(MenuCardMotion.shine(fill / 2, reduced: false) == nil, "sin brillo mientras se llena")
-        check(MenuCardMotion.shine(fill, reduced: false) == 0 && MenuCardMotion.shine(fill + 2, reduced: false) == nil,
+        check(MenuCardMotion.shine(done - 0.1, reduced: false) == nil, "sin brillo mientras se llena")
+        check(MenuCardMotion.shine(done, reduced: false) == 0 && MenuCardMotion.shine(done + 2, reduced: false) == nil,
               "el brillo recorre la barra y descansa")
-        check(MenuCardMotion.shine(fill + 0.5, reduced: true) == nil, "Reducir movimiento → sin brillo")
+        check(MenuCardMotion.shine(done, index: 1, reduced: false) == nil, "el brillo espera a que su tarjeta se llene")
+        check(MenuCardMotion.shine(done + 0.5, reduced: true) == nil, "Reducir movimiento → sin brillo")
         let now = Date()
         func card(charging: Bool?, stale: Bool = false) -> MouseCardModel {
             MouseCardModel(name: "Cloud Flight", brand: "HyperX", experimental: false,

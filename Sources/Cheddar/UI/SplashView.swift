@@ -115,15 +115,20 @@ struct SplashView: View {
     }
 }
 
-/// Title and tagline: fade in and slide up 8 pt.
-private struct Rise: ViewModifier {
-    let t: Double
-    let delay: Double
-    let reduced: Bool
+/// Fade in and slide up 8 pt as `progress` goes 0 → 1: the splash's title and tagline, the menu cards
+/// (`MenuCardMotion.entrance`).
+struct Rise: ViewModifier {
+    let progress: Double
 
     func body(content: Content) -> some View {
-        let p = reduced ? 1 : SplashMath.easeOutCubic(SplashMath.progress(t, start: delay, duration: 0.45))
-        content.opacity(p).offset(y: 8 * (1 - p))
+        content.opacity(progress).offset(y: 8 * (1 - progress))
+    }
+}
+
+extension Rise {
+    /// Splash: 0.45 s from `delay`.
+    init(t: Double, delay: Double, reduced: Bool) {
+        self.init(progress: reduced ? 1 : SplashMath.rise(t, delay: delay))
     }
 }
 
