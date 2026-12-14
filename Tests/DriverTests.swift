@@ -349,6 +349,20 @@ enum DriverTests {
         var gm31 = [UInt8](repeating: 0, count: 64); gm31[0...1] = [0x0F, 0x20]; gm31[14] = 0x80 | 60
         check(MSIDriver.parseQuery(gm31) == BatteryReading(percent: 60, charging: true), "MSI GM31: byte 14 = BC → 60 % cargando")
 
+        print("Bluetooth (BatteryPercent de macOS en una interfaz hermana)")
+        // Magic Mouse por Bluetooth (macOS 26): la batería cuelga de FF00:000B, no de la colección 0001:0002.
+        let magic = HIDDeviceInfo(vendorID: 0x004C, productID: 0x0269, usagePage: 0x0001, usage: 0x0002,
+                                  transport: "Bluetooth", locationID: 0x42D250FF)
+        check(GenericHIDBatteryDriver.isSibling(vid: 0x004C, pid: 0x0269, location: 0x42D250FF, of: magic),
+              "mismo VID, PID y LocationID = interfaz hermana")
+        check(!GenericHIDBatteryDriver.isSibling(vid: 0x004C, pid: 0x0267, location: 0x42D250FF, of: magic),
+              "otro PID en el mismo LocationID no es hermana")
+        check(!GenericHIDBatteryDriver.isSibling(vid: 0x004C, pid: 0x0269, location: 0x42D250FE, of: magic),
+              "otro LocationID (segundo mouse igual) no es hermana")
+        let noLocation = HIDDeviceInfo(vendorID: 0x004C, productID: 0x0269, usagePage: 0x0001, usage: 0x0002)
+        check(!GenericHIDBatteryDriver.isSibling(vid: 0x004C, pid: 0x0269, location: 0, of: noLocation),
+              "LocationID 0 nunca es hermana")
+
         print("Registro: ids únicos y sin PIDs solapados")
         let ids = DriverRegistry.all.map(\.id)
         check(Set(ids).count == ids.count, "ids de driver únicos (\(ids.count))")
