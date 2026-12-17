@@ -17,19 +17,26 @@ extension DriverTests {
 
         typealias Flight = HyperXHeadsetDriver
         let ramp = Flight.classify(first: 3981, second: 4115)
-        check(Flight.rampBand.contains(3981) && ramp.charging == true && !ramp.levelKnown,
+        check(ramp.charging == true && !ramp.levelKnown,
               "rampa al enchufar 3981 → 4115 mV → cargando, nivel desconocido (no un 100 % falso)")
+        let lowRamp = Flight.classify(first: 3920, second: 3990)
+        check(lowRamp.charging == true && !lowRamp.levelKnown,
+              "rampa desde batería baja 3920 → 3990 mV → cargando, nivel desconocido (no un 85 % falso)")
         let nearFull = Flight.classify(first: 4013, second: 4014)
-        check(Flight.rampBand.contains(4013) && nearFull == BatteryReading(percent: 100, charging: false),
+        check(nearFull == BatteryReading(percent: 100, charging: false),
               "4013 → 4014 mV estable (casi lleno, desenchufado) → 100 %, no cargando")
         check(Flight.classify(first: 3981, second: 3960) == BatteryReading(percent: 95, charging: false),
-              "en la banda sin subir 20 mV → se usa la segunda muestra")
-        check(!Flight.rampBand.contains(3929) && Flight.classify(first: 3929, second: nil) == BatteryReading(percent: 85, charging: false),
-              "3929 mV (desenchufado) → una sola muestra, 85 % como antes")
+              "sin subir 20 mV → se usa la segunda muestra")
+        let low = Flight.classify(first: 3710, second: 3712)
+        check(low.charging == false && low.levelKnown && low.percent == Flight.percent(fromMillivolts: 3712),
+              "3710 → 3712 mV estable (batería baja) → nivel de la segunda muestra, no cargando")
+        check(Flight.classify(first: 3710, second: nil) == BatteryReading(percent: Flight.percent(fromMillivolts: 3710), charging: false),
+              "3710 mV sin segunda muestra → lectura de la primera")
+        check(Flight.classify(first: 3929, second: nil) == BatteryReading(percent: 85, charging: false),
+              "3929 mV (desenchufado) sin segunda muestra → 85 %")
         let charger = Flight.classify(first: 4238, second: nil)
-        check(!Flight.rampBand.contains(4116) && !Flight.rampBand.contains(4238) && charger.charging == true && !charger.levelKnown,
+        check(charger.charging == true && !charger.levelKnown,
               "≥ 4116 mV en la primera muestra → cargando sin segunda muestra")
-        check(Flight.rampBand.contains(3940) && !Flight.rampBand.contains(3939), "la segunda muestra solo desde 3940 mV")
 
         let flight = HIDDeviceInfo(vendorID: 0x0951, productID: 0x1723, usagePage: 0x000C, usage: 0x0001,
                                    usagePairs: [HIDUsagePair(page: 0x000C, usage: 0x0001), HIDUsagePair(page: 0xFFC0, usage: 0x0001),
