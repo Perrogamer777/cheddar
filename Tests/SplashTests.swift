@@ -112,6 +112,17 @@ extension DriverTests {
         check(!card(charging: false).needsStatus && !card(charging: true).needsStatus, "lectura fresca → la fila solo lleva el nombre")
         check(card(charging: false, stale: true).needsStatus, "lectura vieja → \"En reposo · última lectura …\" bajo el nombre")
         check(unsupported.needsStatus, "sin soporte → \"Batería aún no soportada\" bajo el nombre")
+        func label(_ model: MouseCardModel) -> String { model.accessibilityLabel(status: model.statusText(now: now)) }
+        check(label(card(charging: false)) == "Cloud Flight, 62%"
+              && label(card(charging: true)) == "Cloud Flight, 62%, " + L("charging"),
+              "VoiceOver, lectura fresca: nombre y nivel, sin repetir la marca")
+        check(label(card(charging: false, stale: true)) == "Cloud Flight, 62%, " + L("Asleep · last reading %@", L("just now")),
+              "VoiceOver, lectura vieja: \"…, En reposo · última lectura …\"")
+        check(label(unsupported) == "Keychron (Link receiver), " + L("no reading") + ", " + L("Battery not supported yet")
+                  + ", " + L("Experimental"), "VoiceOver, sin soporte y experimental: lo dice todo")
+        var experimental = card(charging: false); experimental.experimental = true
+        check(label(experimental) == "Cloud Flight, 62%, " + L("Experimental"),
+              "VoiceOver: \"Experimental\" también con lectura fresca")
 
         print("Menú: orden de los dispositivos")
         func arrange(_ devices: [MenuOrder.Device]) -> [String] {

@@ -129,7 +129,7 @@ struct MenuHeroView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(width: 330)
-        .modifier(MenuDeviceButton(label: "\(model.name), \(model.accessibilityLevel)", action: onConfigure))
+        .modifier(MenuDeviceButton(label: model.accessibilityLabel(status: statusText), action: onConfigure))
         .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
     }
 
@@ -197,7 +197,7 @@ struct MenuDeviceRow: View {
         .frame(width: 330)
         .frame(minHeight: 28)
         .help(statusText)
-        .modifier(MenuDeviceButton(label: "\(model.name), \(model.accessibilityLevel)", action: onConfigure))
+        .modifier(MenuDeviceButton(label: model.accessibilityLabel(status: statusText), action: onConfigure))
         .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
     }
 
