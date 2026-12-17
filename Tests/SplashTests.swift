@@ -123,6 +123,15 @@ extension DriverTests {
         var experimental = card(charging: false); experimental.experimental = true
         check(label(experimental) == "Cloud Flight, 62%, " + L("Experimental"),
               "VoiceOver: \"Experimental\" también con lectura fresca")
+        let settings = Settings(defaults: UserDefaults(suiteName: "cheddar-tests-charge-first-\(UUID())")!)
+        check(!card(95, charging: false).chargeFirst(settings), "95 % con el umbral general (15 %) → sin \"Cargar primero\"")
+        check(card(10, charging: false).chargeFirst(settings) && card(25, charging: false).chargeFirst(settings),
+              "crítico (10 %) o bajo (25 %) → \"Cargar primero\"")
+        check(!card(10, charging: true).chargeFirst(settings) && !card(nil, charging: false).chargeFirst(settings),
+              "cargando o sin nivel → sin \"Cargar primero\"")
+        var picky = card(40, charging: false); picky.threshold = 30
+        check(picky.chargeFirst(settings) && !card(40, charging: false).chargeFirst(settings),
+              "40 %: \"Cargar primero\" con un umbral propio de 30 %, no con el general")
 
         print("Menú: orden de los dispositivos")
         func arrange(_ devices: [MenuOrder.Device]) -> [String] {

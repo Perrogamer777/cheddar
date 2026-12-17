@@ -85,6 +85,13 @@ extension MouseCardModel {
         }
     }
 
+    /// The menu's hero reads "Charge first" (when other devices are listed below) only if it has a
+    /// level, low or critical, and isn't charging: at 95 % there's nothing to charge first.
+    func chargeFirst(_ settings: Settings) -> Bool {
+        guard let p = state.percent, !isCharging else { return false }
+        return settings.level(for: p, threshold: threshold) != .normal
+    }
+
     /// "AJAZZ · 2 min ago", "AJAZZ · charging", "Asleep · last reading …".
     func statusText(now: Date) -> String {
         if helpURL != nil, state.percent == nil { return L("Battery not supported yet") }

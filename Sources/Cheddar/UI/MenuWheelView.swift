@@ -83,7 +83,8 @@ struct MenuHeroView: View {
     var now = Date()
     /// Status line, computed once outside the animation timeline (`nil` = from `now`).
     var status: String? = nil
-    /// Other devices are listed below: it reads "Charge first" (when it has a level and isn't charging).
+    /// Other devices are listed below: it reads "Charge first" (when its level is low, see
+    /// `MouseCardModel.chargeFirst`).
     var ranked = false
     /// Seconds since the menu opened (it enters and its wheel fills up, see `MenuCardMotion`); `nil` = still.
     var t: Double? = nil
@@ -143,7 +144,7 @@ struct MenuHeroView: View {
     }
 
     private var label: String {
-        ranked && model.state.percent != nil && !model.isCharging ? L("Charge first") : model.kind.title
+        ranked && model.chargeFirst(settings) ? L("Charge first") : model.kind.title
     }
     private var statusText: String { status ?? model.statusText(now: now) }
     private var still: Bool { t == nil || reduceMotion }
