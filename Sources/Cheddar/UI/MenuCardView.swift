@@ -16,6 +16,10 @@ struct MouseCardModel {
     /// rule as the menu bar's bolt (`MouseState.isChargingNow`).
     var isCharging: Bool { state.isChargingNow }
 
+    /// The level alone would mislead: an old reading ("Asleep · last reading …") or none to have
+    /// ("Battery not supported yet"). The menu's rows show the status line then.
+    var needsStatus: Bool { state.stale || (helpURL != nil && state.percent == nil) }
+
     /// What VoiceOver reads for the level: the real percentage (not the one counting up) and
     /// whether it's charging.
     var accessibilityLevel: String {

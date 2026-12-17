@@ -149,12 +149,13 @@ struct MenuHeroView: View {
     private var still: Bool { t == nil || reduceMotion }
 }
 
-/// One of the other devices, by level: a small wheel, the name and the percentage.
+/// One of the other devices, by level: a small wheel, the name and the percentage. Asleep or
+/// unsupported, the status goes under the name and an old reading is dimmed.
 struct MenuDeviceRow: View {
     let model: MouseCardModel
     @ObservedObject var settings: Settings
     var now = Date()
-    /// Status line for the tooltip (`nil` = from `now`).
+    /// Status line for the tooltip and, when it matters, under the name (`nil` = from `now`).
     var status: String? = nil
     /// Seconds since the menu opened; `nil` = still.
     var t: Double? = nil
@@ -169,9 +170,16 @@ struct MenuDeviceRow: View {
             CheeseWheel(fraction: model.state.percent.map { MenuCardMotion.barFraction($0, t: t ?? 0, index: index, reduced: still) },
                         size: 16)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.firstLineMiddle }
-            // Never cut: a long name wraps onto as many lines as it needs and the row grows.
-            Text(model.name).font(.system(size: 13))
-                .lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding(.leading, 8)
+                .opacity(dimming)
+            VStack(alignment: .leading, spacing: 0) {
+                // Never cut: a long name wraps onto as many lines as it needs and the row grows.
+                Text(model.name).font(.system(size: 13))
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                if model.needsStatus {
+                    Text(statusText).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .padding(.leading, 8)
             Spacer(minLength: 8)
             if model.isCharging {
                 Image(systemName: "bolt").font(.system(size: 11)).foregroundStyle(.green)
@@ -182,16 +190,20 @@ struct MenuDeviceRow: View {
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(model.warning(settings) ?? .secondary)
                 .frame(minWidth: 32, alignment: .trailing)
+                .opacity(dimming)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 5)
         .frame(width: 330)
         .frame(minHeight: 28)
-        .help(status ?? model.statusText(now: now))
+        .help(statusText)
         .modifier(MenuDeviceButton(label: "\(model.name), \(model.accessibilityLevel)", action: onConfigure))
         .modifier(Rise(progress: MenuCardMotion.entrance(t ?? 0, index: index, reduced: still)))
     }
 
+    private var statusText: String { status ?? model.statusText(now: now) }
+    /// An old reading is dimmed, like the menu bar's icon.
+    private var dimming: Double { model.state.stale ? 0.6 : 1 }
     private var still: Bool { t == nil || reduceMotion }
 
     /// How far above the baseline the middle of the name's first line sits: the wheel centers on

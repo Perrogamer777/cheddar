@@ -105,6 +105,14 @@ extension DriverTests {
         check(card(nil, charging: true).accessibilityLevel == L("no reading") + ", " + L("charging"),
               "VoiceOver sin nivel: \"sin lectura, cargando\"")
 
+        print("Menú: estado de cada dispositivo")
+        let unsupported = MouseCardModel(name: "Keychron (Link receiver)", brand: "Keychron", experimental: true,
+                                         state: MouseState(), kind: .keyboard,
+                                         helpURL: URL(string: "https://github.com/Wachitugo/cheddar/issues/2"))
+        check(!card(charging: false).needsStatus && !card(charging: true).needsStatus, "lectura fresca → la fila solo lleva el nombre")
+        check(card(charging: false, stale: true).needsStatus, "lectura vieja → \"En reposo · última lectura …\" bajo el nombre")
+        check(unsupported.needsStatus, "sin soporte → \"Batería aún no soportada\" bajo el nombre")
+
         print("Menú: orden de los dispositivos")
         func arrange(_ devices: [MenuOrder.Device]) -> [String] {
             MenuOrder.arrange(devices).map { [$0.hero] + $0.rows } ?? []
